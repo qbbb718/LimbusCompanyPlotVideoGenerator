@@ -35,6 +35,10 @@ public class CharacterMapper implements RowMapper<MyCharacter> {
                 .faction(rs.getString("faction"))
                 .characterCardImagePath(rs.getString("character_card_image_path"))
                 .folderName(rs.getString("folder_name"))
+                // 标签同样来自 characters.tags（JSON 数组）。
+                // 这个映射器在导出角色 / 名片渲染路径里用，漏了标签会导致
+                // "导出的角色包没有标签"这种只在换机后才发现的丢数据。
+                .tags(MyCharacterMapper.readTags(rs))
                 .portraits(portraits)
                 .build();
     }

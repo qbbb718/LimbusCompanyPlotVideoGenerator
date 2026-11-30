@@ -7,7 +7,10 @@ CREATE TABLE IF NOT EXISTS characters (
     color_text TEXT DEFAULT '251,219,179',    -- 直接设置颜色字符串默认值
     faction TEXT DEFAULT '无阵营',
     character_card_image_path TEXT,    -- 角色名片图片路径
-    folder_name TEXT                    -- 角色对应的拼音子目录名
+    folder_name TEXT,                   -- 角色对应的拼音子目录名
+    -- 角色标签：JSON 字符串数组（如 ["主角","N公司"]），由 TagUtils 读写。
+    -- 必须是可空列：老库靠 DatabaseInitializer 的 ALTER TABLE 补上，历史数据为空
+    tags TEXT
 );
 
 -- 立绘表

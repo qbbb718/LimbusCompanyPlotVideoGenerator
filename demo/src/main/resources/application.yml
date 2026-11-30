@@ -45,9 +45,13 @@ spring:
       max-lifetime: 1800000
       # 并发写时让驱动等锁，而不是立刻抛 SQLITE_BUSY（默认值偏短）。
       busy-timeout: 8000
-  data:
-    jdbc:
-      dialect: sqlite
+  # 这里刻意不配 spring.data.jdbc.dialect：
+  #   1) Spring Boot < 3.3 没有这个属性（不存在 JdbcDataProperties），写了也只是被忽略；
+  #   2) Spring Boot 3.5 把它收成了枚举 JdbcDatabaseDialect（DB2/H2/HSQL/MARIA/MYSQL/ORACLE/
+  #      POSTGRESQL/SQL_SERVER），没有 sqlite。写 dialect: sqlite 会在启动时直接抛
+  #      "No enum constant ... JdbcDatabaseDialect.sqlite"，整个 ApplicationContext 起不来。
+  # SQLite 的方言由 com.lbc_plot.config.SqliteDialectConfig 提供的 @Primary Dialect bean 决定
+  # （Spring Data JDBC 只用到 limit/命名参数这几处，SQL 生成由 JDBI 负责）。
 
 # 素材路径不再在此配置。
 # 统一由 com.lbc_plot.common.util.RuntimePaths 解析到用户数据目录：

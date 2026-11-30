@@ -1,7 +1,7 @@
 # 边境公司剧情视频生成器 (LimbusCompanyPlotVideoGenerator)
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.0-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-18-blue.svg)](https://reactjs.org/)
 [![Electron](https://img.shields.io/badge/Electron-39-blue.svg)](https://www.electronjs.org/)
 
@@ -138,7 +138,7 @@
 
 ### 后端
 - **Java 21**: 核心开发语言
-- **Spring Boot 3.2.0**: 应用框架
+- **Spring Boot 3.5.16**: 应用框架
 - **JavaCV**: 视频处理和合成
 - **SQLite + JDBI**: 数据持久化
 - **Jackson**: JSON 数据处理

@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS characters (
     color_text TEXT DEFAULT '251,219,179',    -- 直接设置颜色字符串默认值
     faction TEXT DEFAULT '无阵营',
     character_card_image_path TEXT,
-    folder_name TEXT                           -- 角色对应的拼音子目录名
+    folder_name TEXT,                          -- 角色对应的拼音子目录名
+    tags TEXT                                   -- 角色标签：JSON 字符串数组（TagUtils 读写）
 );
 
 

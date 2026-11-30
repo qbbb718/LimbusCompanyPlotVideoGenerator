@@ -1,6 +1,8 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
 import ApiService from "@services/ApiService";
+import { getTagColor } from "@features/common/utils/tagColor";
 import ResourceManager from "./ResourceManager";
 
 /**
@@ -147,4 +149,91 @@ it("音效标签页支持多选导出与导入", async () => {
   ) as HTMLInputElement;
   fireEvent.click(checkbox);
   expect(screen.getByText(/确认导出 \(1\)/)).toBeTruthy();
+});
+
+it("角色搜索可以按标签命中", async () => {
+  getCharacters.mockResolvedValue([
+    { ...CHARACTER, tags: ["反派"] },
+    { ...CHARACTER, characterID: "c2", characterName: "角色B", tags: [] },
+  ]);
+
+  await renderManager();
+
+  fireEvent.change(screen.getByPlaceholderText("搜索角色..."), {
+    target: { value: "反派" },
+  });
+
+  expect(screen.getByText("角色A")).toBeTruthy();
+  expect(screen.queryByText("角色B")).toBeNull();
+});
+
+it("角色卡片展示标签块，颜色与哈希配色一致（最多 4 个，其余显示 +N）", async () => {
+  getCharacters.mockResolvedValue([
+    {
+      ...CHARACTER,
+      tags: ["主角", "反派", "N公司", "图书馆", "色彩"],
+    },
+  ]);
+
+  const { container } = await renderManager();
+
+  const chips = Array.from(
+    container.querySelectorAll<HTMLElement>(".character-card-tags .tag-chip"),
+  );
+  expect(chips).toHaveLength(4);
+  // 与详情弹窗用的是同一个 getTagColor：同一标签在任何位置颜色一致
+  expect(chips[0]).toHaveStyle({
+    backgroundColor: getTagColor("主角").background,
+    color: getTagColor("主角").text,
+  });
+  expect(screen.getByText("+1")).toBeTruthy();
+});
+
+it("保存成功后角色列表立即显示新标签（用后端返回值更新本地状态）", async () => {
+  getCharacters.mockResolvedValue([{ ...CHARACTER, tags: [] }]);
+  const updateCharacter = jest
+    .spyOn(ApiService, "updateCharacter")
+    .mockImplementation(async (id: string, data: any) => ({ ...data, characterID: id }));
+
+  const { container } = await renderManager();
+
+  // 双击角色卡片打开详情弹窗
+  fireEvent.doubleClick(screen.getByText("角色A"));
+
+  const input = await screen.findByLabelText("角色标签");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "新标签" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(screen.getByLabelText("删除标签 新标签")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+
+  await waitFor(() => expect(updateCharacter).toHaveBeenCalledTimes(1));
+  // 保存成功后弹窗关闭，卡片上直接出现这个标签
+  await waitFor(() => expect(screen.queryByRole("button", { name: "保存" })).toBeNull());
+  const cardChips = Array.from(
+    container.querySelectorAll<HTMLElement>(".character-card-tags .tag-chip"),
+  );
+  expect(cardChips.map((chip) => chip.textContent)).toContain("新标签");
+});
+
+it("保存失败时在弹窗内显示后端返回的明确原因（不静默失败）", async () => {
+  getCharacters.mockResolvedValue([{ ...CHARACTER, tags: [] }]);
+  jest.spyOn(ApiService, "updateCharacter").mockRejectedValue({
+    response: {
+      status: 500,
+      data: { message: "数据库缺少 characters.tags 列" },
+    },
+  });
+
+  await renderManager();
+
+  fireEvent.doubleClick(screen.getByText("角色A"));
+  fireEvent.click(await screen.findByRole("button", { name: "保存" }));
+
+  expect(
+    await screen.findByText(/数据库缺少 characters\.tags 列/),
+  ).toBeInTheDocument();
+  // 错误就地显示，弹窗不关闭（用户可以直接重试 / 复制原因）
+  expect(screen.getByRole("button", { name: "保存" })).toBeInTheDocument();
 });

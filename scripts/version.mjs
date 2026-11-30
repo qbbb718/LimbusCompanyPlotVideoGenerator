@@ -125,7 +125,7 @@ function readPackageVersion() {
 function readPomVersion() {
   const pom = read(POM);
   // Anchored on <artifactId>demo</artifactId> so the Spring Boot parent version
-  // (org.springframework.boot:spring-boot-starter-parent:3.2.0) can never be matched.
+  // (org.springframework.boot:spring-boot-starter-parent:x.y.z) can never be matched.
   const m = pom.match(/(<artifactId>\s*demo\s*<\/artifactId>\s*<version>)([^<]+)(<\/version>)/);
   if (!m) throw new Error(`cannot locate the project <version> in ${POM_REL}`);
   return m[2].trim();

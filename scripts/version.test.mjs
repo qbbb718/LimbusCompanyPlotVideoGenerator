@@ -165,10 +165,19 @@ console.log("pom.xml");
 test("the project version is the only text replaced", () => {
   const original = crlf(fs.readFileSync(REAL_POM, "utf8"));
   const current = original.match(/<artifactId>\s*demo\s*<\/artifactId>\s*<version>([^<]+)<\/version>/)[1];
+  // Read the parent version from the pom instead of hard-coding it: this assertion is about
+  // "the parent block was not touched", not about which Spring Boot release is current.
+  const parent = original.match(
+    /<artifactId>\s*spring-boot-starter-parent\s*<\/artifactId>\s*<version>([^<]+)<\/version>/,
+  );
+  assert.ok(parent, "the pom must still declare spring-boot-starter-parent");
   const patched = original.replace(current, "9.9.9-SNAPSHOT");
   const again = patched.match(/<artifactId>\s*demo\s*<\/artifactId>\s*<version>([^<]+)<\/version>/)[1];
   assert.equal(again, "9.9.9-SNAPSHOT");
-  assert.ok(patched.includes("<version>3.2.0</version>"), "the Spring Boot parent version is untouched");
+  assert.ok(
+    patched.includes(`<version>${parent[1]}</version>`),
+    "the Spring Boot parent version is untouched",
+  );
   assert.equal(patched.split("9.9.9-SNAPSHOT").length - 1, 1);
 });
 

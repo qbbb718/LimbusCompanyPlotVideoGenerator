@@ -218,6 +218,9 @@ public class MyCharacter {
         this.characterName = builder.characterName;
         this.height = builder.height;
         this.portraits = builder.portraits;
+        // 标签必须一起带上：以前这里漏了 tags，builder().tags(...) 被静默忽略，
+        // 通过 Builder 造出来的角色（导入 / 测试 / 后台生成）保存后标签必然为空。
+        this.tags = builder.tags;
         this.colorBg = builder.colorBg;
         this.colorText = builder.colorText;
         this.colorNameImage = builder.colorNameImage;

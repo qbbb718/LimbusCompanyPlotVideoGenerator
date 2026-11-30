@@ -189,8 +189,12 @@ const ResourceManager: React.FC<ResourceManagerProps> = ({ initialTab = "charact
   const matches = (value: string | undefined | null) =>
     (value ?? "").toLowerCase().includes(search);
 
-  const filteredCharacters = characters.filter((character) =>
-    matches(character.characterName),
+  // 角色按"名称或任一标签"匹配：标签本来就是拿来筛选角色的
+  // （详情弹窗里也写着"搜索角色时标签可作筛选条件"）。
+  const filteredCharacters = characters.filter(
+    (character) =>
+      matches(character.characterName) ||
+      (character.tags ?? []).some((tag) => matches(tag)),
   );
 
   const filteredBackgrounds = backgrounds.filter((background) =>
@@ -245,6 +249,7 @@ const ResourceManager: React.FC<ResourceManagerProps> = ({ initialTab = "charact
         {activeTab === "characters" && (
           <CharactersTab
             characters={filteredCharacters}
+            allCharacters={characters}
             selectedCharacter={selectedCharacter}
             setSelectedCharacter={setSelectedCharacter}
             searchTerm={searchTerm}

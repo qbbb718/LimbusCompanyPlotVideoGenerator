@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useMemo, useState, useRef, useEffect } from "react";
 import { MyCharacter, Portrait } from "@types";
 import ApiService from "@services/ApiService";
 import { AppConfig } from "@root/features/common/config/appConfig";
@@ -8,6 +8,8 @@ import {
   describeTransferError,
   zipFileName,
 } from "@features/common/utils/resourceTransfer";
+import { collectTagNames } from "@features/common/utils/tagSuggestions";
+import TagChip from "@features/common/components/TagChip";
 import "../ResourceManager.css";
 import PortraitModal from "./PortraitModal";
 import CharacterDetailModal from "./CharacterDetailModal";
@@ -15,6 +17,7 @@ import CharacterAvatar from "./CharacterDetailModal/CharacterAvatar";
 import { askConfirm } from "@features/common/components/ConfirmDialog";
 
 interface CharactersTabProps {
+  /** 当前显示的角色（可能被搜索条件过滤过） */
   characters: MyCharacter[];
   selectedCharacter: MyCharacter | null;
   setSelectedCharacter: (character: MyCharacter | null) => void;
@@ -24,6 +27,18 @@ interface CharactersTabProps {
     resourceType: "characters" | "backgrounds" | "audios",
   ) => void;
   setCharacters: (characters: MyCharacter[]) => void;
+  /**
+   * 未经搜索过滤的完整角色列表。
+   *
+   * <p>两个用途，都关系到"标签"这件事的正确性：
+   * <ol>
+   *   <li>标签下拉要展示<b>系统里所有</b>已有标签，不能只统计搜索结果里那几个角色；</li>
+   *   <li>保存 / 删除角色时按完整列表做增删改。以前用过滤后的 `characters` 回写，
+   *       搜索框里留着关键词保存一次，其它角色就会从界面状态里消失。</li>
+   * </ol>
+   * 不传时退回使用 `characters`（单独渲染本组件的单测场景）。
+   */
+  allCharacters?: MyCharacter[];
 }
 
 /**
@@ -31,14 +46,31 @@ interface CharactersTabProps {
  * 用于展示、添加、编辑和管理角色信息
  */
 const CharactersTab: React.FC<CharactersTabProps> = ({
-  characters, // 角色列表数据
+  characters, // 角色列表数据（可能已按搜索词过滤）
   selectedCharacter, // 当前选中的角色
   setSelectedCharacter, // 设置选中角色的函数
   searchTerm,
   setSearchTerm, // 设置搜索关键词的函数
   openResourceFolder, // 打开资源文件夹的函数
   setCharacters,
+  allCharacters,
 }) => {
+  /**
+   * 写回状态时使用的完整角色列表。
+   *
+   * <p>不能用 `characters`：它可能是搜索过滤后的子集，拿它回写会把没被搜索命中的
+   * 角色从界面状态里删掉（刷新后才回来）。见 CharactersTabProps.allCharacters 的说明。
+   */
+  const updateBase = allCharacters ?? characters;
+
+  /**
+   * 系统里出现过的全部标签：标签输入框的下拉候选。
+   *
+   * <p>从完整角色列表汇总（去重、忽略大小写、按名称排序）。放进 useMemo，
+   * 避免每次输入 / 渲染都重算一遍可能上百个标签。
+   */
+  const knownTags = useMemo(() => collectTagNames(updateBase), [updateBase]);
+
   // 控制角色详情弹窗的显示状态
   const [showCharacterModal, setShowCharacterModal] = useState(false);
   const [showPortraitModal, setShowPortraitModal] = useState(false);
@@ -156,7 +188,7 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
       tags: [],
     };
 
-    setCharacters([...characters, newCharacter]);
+    setCharacters([...updateBase, newCharacter]);
     setSelectedCharacter(newCharacter);
     setEditingCharacter(newCharacter);
     setShowCharacterModal(true);
@@ -171,8 +203,9 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
       // 调用API删除角色
       await ApiService.deleteCharacter(characterId, deleteFiles);
 
-      // 从本地状态中移除角色
-      const updatedCharacters = characters.filter(
+      // 从本地状态中移除角色。
+      // 用完整列表做过滤：搜索过滤后的 `characters` 只含可见角色，拿它回写会误删其它角色
+      const updatedCharacters = updateBase.filter(
         (c) => c.characterID !== characterId,
       );
       setCharacters(updatedCharacters);
@@ -311,6 +344,23 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
               <h3>{character.characterName}</h3>
               <p>阵营: {character.faction}</p>
               <p>立绘数量: {character.portraits.length}</p>
+              {/* 卡片上也展示标签：颜色与弹窗里完全一致（同一个哈希取色），
+                  顺便让"搜索角色可以按标签命中"有直观反馈 */}
+              {character.tags && character.tags.length > 0 && (
+                <div className="character-card-tags">
+                  {character.tags.slice(0, 4).map((tag) => (
+                    <TagChip key={tag} tag={tag} size="small" />
+                  ))}
+                  {character.tags.length > 4 && (
+                    <span
+                      className="character-card-tags-more"
+                      title={character.tags.slice(4).join("、")}
+                    >
+                      +{character.tags.length - 4}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -325,26 +375,19 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
           onClose={() => setShowCharacterModal(false)}
           onSave={(character) => {
             log("保存角色详情", character.characterName);
-            if (
-              editingCharacter?.characterID &&
-              characters.find(
-                (c) => c.characterID === editingCharacter.characterID,
-              )
-            ) {
-              // 更新现有角色
-              setCharacters(
-                characters.map((c) =>
-                  c.characterID === editingCharacter.characterID
-                    ? character
-                    : c,
-                ),
-              );
-              setSelectedCharacter(character);
-            } else {
-              // 添加新角色
-              setCharacters([...characters, character]);
-              setSelectedCharacter(character);
-            }
+            // 用完整角色列表做"更新 or 追加"：
+            // savedCharacter 是后端落库后读回来的数据（标签已做落库校验），
+            // 直接替换本地这一条即可，无需再拉一次整个列表。
+            const existsInList = updateBase.some(
+              (c) => c.characterID === character.characterID,
+            );
+            const nextCharacters = existsInList
+              ? updateBase.map((c) =>
+                  c.characterID === character.characterID ? character : c,
+                )
+              : [...updateBase, character];
+            setCharacters(nextCharacters);
+            setSelectedCharacter(character);
             setShowCharacterModal(false);
           }}
           onPortraitsChange={(portraits) => {
@@ -354,7 +397,7 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
             // 用旧的角色字段重建会把用户还没保存的名称 / 标签等编辑冲掉。
             if (!editingCharacter) return;
             setCharacters(
-              characters.map((c) =>
+              updateBase.map((c) =>
                 c.characterID === editingCharacter.characterID
                   ? { ...c, portraits }
                   : c,
@@ -364,6 +407,7 @@ const CharactersTab: React.FC<CharactersTabProps> = ({
               setSelectedCharacter({ ...selectedCharacter, portraits });
             }
           }}
+          existingTags={knownTags}
           isNewCharacter={
             !characters.find(
               (c) => c.characterID === editingCharacter.characterID,

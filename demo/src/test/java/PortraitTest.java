@@ -15,7 +15,16 @@ import com.lbc_plot.resource.model.Portrait;
 
 @SpringBootTest(classes = com.lbc_plot.config.Application.class)
 public class PortraitTest {
-    private static final String TEST_IMAGE_PATH = "Gregor-default.png";
+    /**
+     * 指向仓库里真实存在的立绘。
+     *
+     * <p>这里原来写的是 {@code Gregor-default.png}，那个文件在 2026-11-10 的
+     * {@code 086f10c 立绘裁剪框优化} 里被删掉了（素材统一换成中文目录 + .webp），
+     * 之后 {@link #testPortraitImageLoading()} 一直抛
+     * "人物图片未找到: Gregor-default.png"，与 Spring Boot 版本无关。
+     * 用的必须是随包发布的真实素材：assets 目录不额外放测试夹具，免得被打进安装包。
+     */
+    private static final String TEST_IMAGE_PATH = "01李箱/李箱-default.webp";
 
     @Test
     void testPortraitBuilder() throws IOException {

@@ -307,9 +307,42 @@ public class DatabaseInitializer implements CommandLineRunner {
                     }
                 }
             }
+
+            // 放在 if/else 之后、无条件执行：老库可能缺别的表而走"执行建表脚本"分支，
+            // 而 CREATE TABLE IF NOT EXISTS 不会给已存在的 characters 表补列。
+            // 不补 tags 列的表现是"角色能保存、标签刷新就丢"，必须每次启动都确认一遍。
+            ensureCharacterTagsColumn();
         } catch (Exception e) {
             logger.error("数据库初始化失败: {}", e.getMessage(), e);
             throw e;
+        }
+    }
+
+    /**
+     * @function 确保 characters 表存在 tags 列（角色标签，JSON 字符串数组）
+     *
+     * <p>为什么单独抽一个方法：这段检查和"表是否齐全 / 是不是全新库"两个分支无关，
+     * 必须无条件执行一次。全新库由建表脚本自带这一列；老库靠这里的
+     * {@code ALTER TABLE ... ADD COLUMN} 补上。
+     *
+     * <p>失败只记 error 不阻断启动（与其它补列逻辑保持一致），但日志必须写清楚
+     * "角色标签将无法保存"—— 否则用户看到的是"保存成功、刷新就没了"的幽灵问题。
+     */
+    private void ensureCharacterTagsColumn() {
+        try {
+            Integer columnCount = jdbcTemplate.queryForObject(
+                    "SELECT count(*) FROM pragma_table_info('characters') WHERE name='tags'",
+                    Integer.class);
+
+            if (columnCount != null && columnCount == 0) {
+                logger.info("characters表缺少tags列，正在添加...");
+                jdbcTemplate.execute("ALTER TABLE characters ADD COLUMN tags TEXT");
+                logger.info("成功添加tags列");
+            } else {
+                logger.info("characters表已包含tags列");
+            }
+        } catch (Exception e) {
+            logger.error("检查或添加tags列时出错（角色标签将无法保存）: " + e.getMessage(), e);
         }
     }
 }

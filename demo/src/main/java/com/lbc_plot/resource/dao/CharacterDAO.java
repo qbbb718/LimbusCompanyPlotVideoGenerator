@@ -10,6 +10,7 @@ import org.jdbi.v3.sqlobject.transaction.Transaction;
 import org.jdbi.v3.core.mapper.RowMappers;
 
 import com.lbc_plot.common.util.ColorUtils;
+import com.lbc_plot.common.util.TagUtils;
 import com.lbc_plot.config.ProjectConfig;
 import com.lbc_plot.resource.model.MyCharacter;
 import com.lbc_plot.resource.model.Portrait;
@@ -30,19 +31,23 @@ public interface CharacterDAO {
     List<MyCharacter> findAll();
 
     // 保存单个角色
+    // tags 列存 JSON 字符串数组（见 TagUtils）：@BindBean 只能绑定 String/基本类型，
+    // 所以标签单独用 :tagsJson 传，不要写成 :tags（List 绑不进一个 SQL 参数）。
     @SqlUpdate("""
             INSERT INTO characters
-            (character_id, character_name, height, color_bg, color_text, faction, folder_name)
-            VALUES (:characterID, :characterName, :height, :colorBgStr, :colorTextStr, :faction, :folderName)
+            (character_id, character_name, height, color_bg, color_text, faction, folder_name, tags)
+            VALUES (:characterID, :characterName, :height, :colorBgStr, :colorTextStr, :faction, :folderName, :tagsJson)
             """)
     void save(@BindBean MyCharacter character,
             @Bind("colorBgStr") String colorBgStr,
-            @Bind("colorTextStr") String colorTextStr);
+            @Bind("colorTextStr") String colorTextStr,
+            @Bind("tagsJson") String tagsJson);
 
     default void save(MyCharacter character) {
         save(character,
                 ColorUtils.colorToString(character.getColorBg()),
-                ColorUtils.colorToString(character.getColorText()));
+                ColorUtils.colorToString(character.getColorText()),
+                TagUtils.toJson(character.getTags()));
     }
 
     /**
@@ -50,12 +55,13 @@ public interface CharacterDAO {
      */
     @SqlBatch("""
             INSERT INTO characters
-            (character_id, character_name, height, color_bg, color_text, faction, folder_name)
-            VALUES (:characterID, :characterName, :height, :colorBgStr, :colorTextStr, :faction, :folderName)
+            (character_id, character_name, height, color_bg, color_text, faction, folder_name, tags)
+            VALUES (:characterID, :characterName, :height, :colorBgStr, :colorTextStr, :faction, :folderName, :tagsJson)
             """)
     void saveAll(@BindBean List<MyCharacter> characters,
             @Bind("colorBgStr") List<String> colorBgStrs,
-            @Bind("colorTextStr") List<String> colorTextStrs);
+            @Bind("colorTextStr") List<String> colorTextStrs,
+            @Bind("tagsJson") List<String> tagsJsons);
 
     default void saveAll(List<MyCharacter> characters) {
         List<String> bgStrs = characters.stream()
@@ -66,7 +72,11 @@ public interface CharacterDAO {
                 .map(c -> ColorUtils.colorToString(c.getColorText()))
                 .collect(Collectors.toList());
 
-        saveAll(characters, bgStrs, textStrs);
+        List<String> tagsJsons = characters.stream()
+                .map(c -> TagUtils.toJson(c.getTags()))
+                .collect(Collectors.toList());
+
+        saveAll(characters, bgStrs, textStrs, tagsJsons);
     }
 
     // 更新角色
@@ -74,24 +84,47 @@ public interface CharacterDAO {
     // 由 CharacterFolderService 专门管理（resolveOrCreateFolder 创建、renameFolder 重命名）。
     // 前端 MyCharacter 类型不含 folderName 字段，更新时若写入 folder_name = :folderName，
     // 会把数据库里已有的 folder_name 覆盖成 NULL，导致删除角色时找不到目录、文件残留。
+    //
+    // tags 必须写：这是"标签保存后刷新就丢"的根因之一 —— 早期 UPDATE 语句里没有这一列，
+    // 请求体里的标签被静默忽略，界面上却按"保存成功"处理。
     @SqlUpdate("""
             UPDATE characters SET
             character_name = :characterName,
             height = :height,
             color_bg = :colorBgStr,
             color_text = :colorTextStr,
-            faction = :faction
+            faction = :faction,
+            tags = :tagsJson
             WHERE character_id = :characterID
             """)
     boolean update(@BindBean MyCharacter character,
             @Bind("colorBgStr") String colorBgStr,
-            @Bind("colorTextStr") String colorTextStr);
+            @Bind("colorTextStr") String colorTextStr,
+            @Bind("tagsJson") String tagsJson);
 
     default boolean update(MyCharacter character) {
+        if (character == null) {
+            return false;
+        }
+        // 角色不存在时 JDBI 返回"影响 0 行"，绝不会因为标签写不进去而返回 false；
+        // 落库校验因此交给控制器在事务结束后查一次 tags 列（见 CharacterDAO.findTagsJson）。
         return update(character,
                 ColorUtils.colorToString(character.getColorBg()),
-                ColorUtils.colorToString(character.getColorText()));
+                ColorUtils.colorToString(character.getColorText()),
+                TagUtils.toJson(character.getTags()));
     }
+
+    /**
+     * @function 直接读取数据库里的标签原文
+     *
+     * <p>保存角色后用它做一次"真的落库了吗"的校验：只查一列、只读一行，
+     * 开销可以忽略，但能把"接口返回成功、库里其实没写进去"当场暴露出来。
+     *
+     * @param characterId 角色ID
+     * @return 数据库里的 tags 列原文；角色不存在 / 列为 NULL 时返回 null
+     */
+    @SqlQuery("SELECT tags FROM characters WHERE character_id = :characterId")
+    String findTagsJson(@Bind("characterId") String characterId);
 
     // 删除角色
     @SqlUpdate("DELETE FROM characters WHERE character_id = :id")

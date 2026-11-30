@@ -302,6 +302,24 @@
   color: #666;
 }
 
+/*
+ * 角色卡片上的标签块。
+ * 卡片宽度有限（auto-fill 最小 250px），只展示前 4 个，多出来的用 +N 表示；
+ * 颜色来自 TagChip 的内联样式（tagColor.ts 按名称哈希），与详情弹窗完全一致。
+ */
+.character-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.character-card-tags-more {
+  font-size: 11px;
+  color: #999;
+}
+
 .character-details {
   border-top: 1px solid #ddd;
   padding-top: 20px;

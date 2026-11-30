@@ -124,6 +124,13 @@ interface CharacterDetailModalProps {
    * 没有这个回调时（单测直接渲染本组件）只更新弹窗内部状态。
    */
   onPortraitsChange?: (portraits: Portrait[]) => void;
+  /**
+   * 系统中所有已存在的标签（由角色列表汇总而来）。
+   *
+   * <p>用于标签输入框的下拉候选：聚焦空输入框时能把别的角色用过的标签直接选上，
+   * 不用再手动打一遍。不传时只显示当前角色自己的标签。
+   */
+  existingTags?: string[];
 }
 
 /** 把 0~1 的比例写成百分比（25% / 12.5%），确认框和结果提示里给用户看 */
@@ -142,6 +149,7 @@ const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   isNewCharacter,
   portraits,
   onPortraitsChange,
+  existingTags,
 }) => {
   // 编辑中的角色状态，初始化时传入角色数据或为null。
   // 立绘保持数据里的顺序（后端 display_order / 用户拖拽结果），只把默认标记归一化：
@@ -1252,6 +1260,7 @@ const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     console.log("[CharacterDetailModal] 保存角色详情", {
       characterName: editingCharacter.characterName,
       characterID: editingCharacter.characterID,
+      tags: editingCharacter.tags,
       hasCardImagePath: !!editingCharacter.characterCardImagePath,
       cardImagePath: editingCharacter.characterCardImagePath,
       portraitsCount: editingCharacter.portraits?.length || 0,
@@ -1278,8 +1287,12 @@ const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
       onClose();
     } catch (error) {
       console.error("保存角色失败:", error);
-      // 就地提示，不弹 alert：弹窗会抢焦点，用户关掉后输入框就"打不了字"了
-      setSaveError(describeApiError(error, "保存角色失败"));
+      // 就地提示，不弹 alert：弹窗会抢焦点，用户关掉后输入框就"打不了字"了。
+      // 文案点明"连标签一起没写进数据库"：否则用户看到标签还在输入框里，
+      // 会以为只是"保存慢 / 界面没刷新"，关掉弹窗才发现改动全丢了。
+      setSaveError(
+        describeApiError(error, "保存角色失败（名称、标签等修改都没有写入数据库）"),
+      );
     } finally {
       setSaving(false);
     }
@@ -1300,9 +1313,28 @@ const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   // 取消/关闭弹窗时的处理。
   // 如果新角色因添加立绘已自动保存到后端，取消时也要同步父组件状态，
   // 否则角色已存入数据库但角色列表不显示，用户会以为角色丢失了。
+  //
+  // 但不能把 `editingCharacter` 直接交出去：里面可能包含用户刚加、还没点「保存」的
+  // 名称 / 标签。那样列表会显示一份"库里并不存在"的数据，刷新后又变回去 ——
+  // 正是"标签保存后刷新就丢"最容易让人困惑的样子。所以这里按 ID 重新拉一次角色，
+  // 只把后端真实的那条交给父组件；拉取失败才退回本地对象（至少角色还在列表里）。
   const handleClose = () => {
     if (characterPersisted && isNewCharacter && editingCharacter) {
-      onSave(editingCharacter);
+      const characterId = editingCharacter.characterID;
+      ApiService.getCharacters()
+        .then((characters) => {
+          const persisted = (characters || []).find(
+            (item: MyCharacter) => item.characterID === characterId,
+          );
+          onSave(persisted ?? editingCharacter);
+        })
+        .catch((error) => {
+          console.warn(
+            "[CharacterDetailModal] 关闭时同步角色列表失败，使用本地数据",
+            error,
+          );
+          onSave(editingCharacter);
+        });
     }
     onClose();
   };
@@ -1421,6 +1453,7 @@ const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
           <TagsSection
             character={editingCharacter}
             onCharacterUpdate={setEditingCharacter}
+            existingTags={existingTags}
           />
 
           <PortraitsSection

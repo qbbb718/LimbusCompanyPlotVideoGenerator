@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import com.lbc_plot.resource.character.CharacterCardImageCache;
+import com.lbc_plot.common.util.TagUtils;
 import com.lbc_plot.resource.dao.CharacterDAO;
 import com.lbc_plot.resource.dao.CharacterMapper;
 import com.lbc_plot.resource.dao.MyCharacterMapper;
@@ -136,6 +137,54 @@ public class CharacterController {
     }
 
     /**
+     * @function 保存后把数据库里实际写入的标签回填到响应对象
+     *
+     * <p>为什么不能直接相信请求体：{@code UPDATE} 语句曾经漏掉 {@code tags} 列，
+     * 事务照样提交成功、接口照样返回角色对象，前端把"保存成功"一处理，
+     * 刷新页面标签就没了。这里在事务结束后额外查一次 {@code characters.tags}：
+     * <ul>
+     *   <li>响应里的标签就是库里的值，界面显示的永远等于实际落库结果；</li>
+     *   <li>两者不一致（比如列缺失 / SQL 漏写）时打 warning，日志能直接定位丢在哪一步。</li>
+     * </ul>
+     * 查询本身失败只记 warning 不抛异常：角色本体已经保存成功，
+     * 不能因为一次校验查询把"保存成功"变成用户看到的报错。
+     *
+     * @param character 刚保存的角色（会被回填 {@code tags}）
+     * @param action    动作名（"新增" / "更新"），只用于日志
+     */
+    private void applyPersistedTags(MyCharacter character, String action) {
+        if (character == null || character.getCharacterID() == null
+                || character.getCharacterID().isEmpty()) {
+            return;
+        }
+        String characterId = character.getCharacterID();
+        try {
+            String tagsJson = jdbi.withExtension(CharacterDAO.class,
+                    dao -> dao.findTagsJson(characterId));
+            if (tagsJson == null) {
+                logger.warning(action + "角色后未能读到标签列（角色ID: " + characterId
+                        + "），数据库可能缺少 characters.tags 列，请检查启动日志");
+                return;
+            }
+
+            List<String> persisted = TagUtils.fromJson(tagsJson);
+            List<String> requested = character.getTags() == null
+                    ? new ArrayList<>()
+                    : character.getTags();
+            if (!persisted.equals(requested)) {
+                logger.warning(action + "角色标签与数据库不一致，以数据库为准。角色ID: " + characterId
+                        + "，请求: " + requested + "，数据库: " + persisted);
+            } else {
+                logger.info(action + "角色标签落库校验通过: " + persisted);
+            }
+            // 无论是否一致都回填数据库里的值：响应 = 界面看到的 = 库里存的
+            character.setTags(persisted);
+        } catch (Exception e) {
+            logger.warning(action + "角色后校验标签失败（不影响角色保存）: " + e.getMessage());
+        }
+    }
+
+    /**
      * 为角色登记名片图片路径，并把"真正画名片"排进后台队列（<b>立即返回</b>）。
      *
      * <p>保存角色接口以前在这里同步调用 {@code getCharacterCardImage()} 渲染名片
@@ -203,9 +252,8 @@ public class CharacterController {
             if (character.getPortraits() == null) {
                 character.setPortraits(new ArrayList<>());
             }
-            if (character.getTags() == null) {
-                character.setTags(new ArrayList<>());
-            }
+            // 标签：去空白 + 忽略大小写去重后再落库，保证"界面显示的就是数据库里的"
+            character.setTags(TagUtils.normalize(character.getTags()));
 
             // 使用事务保存角色
             jdbi.inTransaction(handle -> {
@@ -213,6 +261,10 @@ public class CharacterController {
                 dao.addCharacter(character);
                 return null;
             });
+
+            // 落库校验：把数据库里实际写进去的标签读回来作为响应。
+            // 只靠"事务没抛异常"不够 —— SQL 里漏列 / 老库缺列都可能让保存"成功"但标签没写。
+            applyPersistedTags(character, "新增");
 
             // 创建角色目录（目录名=characterId，唯一且不可变）
             try {
@@ -294,9 +346,9 @@ public class CharacterController {
             if (character.getPortraits() == null) {
                 character.setPortraits(new ArrayList<>());
             }
-            if (character.getTags() == null) {
-                character.setTags(new ArrayList<>());
-            }
+            // 标签：去空白 + 忽略大小写去重后再落库。
+            // 前端可能在请求里带空串 / 全角空格 / 重复标签，这些都不该进数据库。
+            character.setTags(TagUtils.normalize(character.getTags()));
 
             logger.info("最终背景颜色: " + character.getColorBg());
             logger.info("最终文字颜色: " + character.getColorText());
@@ -367,6 +419,10 @@ public class CharacterController {
             });
 
             logger.info("数据库更新操作完成");
+
+            // 落库校验：用数据库里的实际值回填响应，前端据此更新本地列表，
+            // 避免"保存成功但界面/刷新后仍是旧标签"。
+            applyPersistedTags(character, "更新");
 
             // 角色ID不变，目录名（=characterId）不变，无需重命名目录
 

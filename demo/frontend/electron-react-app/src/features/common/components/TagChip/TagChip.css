@@ -1,0 +1,65 @@
+/*
+ * 标签块样式。
+ *
+ * 背景色 / 文字色 / 边框色都是内联 style（由 tagColor.ts 按名称哈希算出来），
+ * 这里只负责形状与交互，不写死任何颜色 —— 否则改色板要改两个地方。
+ */
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.6;
+  /* 颜色由内联样式给，这里只兜底：既没背景也没文字色时至少能看清 */
+  background-color: #eee;
+  color: #333;
+}
+
+.tag-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-chip--small {
+  padding: 1px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.tag-chip-remove {
+  flex: none;
+  padding: 0 1px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  /* 继承标签文字色：浅底深字 + 同色删除按钮，对比度自动达标 */
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+/* 常驻但半透明；悬浮 / 键盘聚焦时变实心（也是"悬浮显示"的实现） */
+.tag-chip:hover .tag-chip-remove,
+.tag-chip-remove:hover,
+.tag-chip-remove:focus-visible {
+  opacity: 1;
+}
+
+.tag-chip-remove:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.tag-chip-remove:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}

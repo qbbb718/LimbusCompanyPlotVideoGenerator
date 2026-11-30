@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.0</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
@@ -123,10 +123,14 @@
         <!-- Spring Data JDBC SQLite方言 -->
         <!-- 注意：spring-boot-starter-data-jdbc依赖已在上面声明，此处删除重复声明 -->
         
+        <!--
+            SQLite 方言（application.properties 里的 spring.jpa.database-platform 指向
+            org.hibernate.community.dialect.SQLiteDialect）。版本交给 Spring Boot 管理：
+            手写 6.4.0.Final 会与 Boot 管理的 hibernate-core 版本错开，升级时最容易漏改。
+        -->
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-community-dialects</artifactId>
-            <version>6.4.0.Final</version>
         </dependency>
 
         <!-- JSON -->
@@ -214,10 +218,18 @@
                         ImageIO 不支持，只能靠 FFmpeg 兜底）渲染成红色“加载失败”占位图。
 
                         注意：这里<b>刻意不使用</b> requiresUnpack。spring-boot-maven-plugin 3.2.0
-                        对「带 classifier 的原生包」不会生成解包标记（实测打出来的 jar 里没有
+                        时实测对「带 classifier 的原生包」不会生成解包标记（打出来的 jar 里没有
                         任何解包注释），配了也是空转；而且 Spring Boot 把嵌套 jar 解到临时目录
                         这件事本身也不解决 JavaCPP 的问题 —— 它能直接读 jar-in-jar，官方推荐做法
-                        就是把缓存目录固定下来。要回归验证请用真实的安装包形态，命令是
+                        就是把缓存目录固定下来。
+
+                        另一条和嵌套 jar 相关的老坑（Spring Boot 升级到 3.5.16 时一并解决）：
+                        3.2.3 之前嵌套 jar URL 会把安装路径里的空格原样带进去，JavaCPP 拿它转
+                        URI 时抛 URISyntaxException（Error，不是 Exception），FFmpeg 原生库
+                        加载不出来。3.5.16 生成的 URL 已经是 jar:nested:/.../lbc%20space%20test/
+                        app.jar/!... 这种百分号编码形式，把 jar 放进带空格的目录跑自检可以通过。
+
+                        要回归验证请用真实的安装包形态，命令是
                         java -jar <jar 文件> 加上 self-check 参数（XML 注释里不能写连续两个
                         连字符，所以这里无法照抄完整命令行；完整写法见 docs\本地打包说明.md）：
 
