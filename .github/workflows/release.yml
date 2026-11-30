@@ -33,6 +33,9 @@ jobs:
           # 更新说明的解析器：解析错了会静默打出"更新内容：空白"的安装包，必须在发版前先红
           node scripts/changelog.test.mjs
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # 正文写手：draft 看不见、PATCH 完正文仍是空，都是静默失败，同样先红再发
+          node scripts/publish-release-notes.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           # latest.yml 的解析：解析错了就是"永远发现不了新版本"，同样静默
           node scripts/update-manifest.test.mjs
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -156,15 +159,27 @@ jobs:
           node scripts/changelog.mjs --json demo/frontend/electron-react-app/release/changelog.json
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Upload release notes, changelog and assets
+      - name: Upload changelog asset and publish the release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          # Release 正文 = 更新说明。electron-updater 的 GitHub provider 会把它当 releaseNotes
-          # 带进应用（历史版本的正文一直是空的，所以应用里从来没显示过"更新内容"）。
-          body_path: release-notes.md
-          # 安装包 / blockmap / latest.yml 由上一步 electron-builder --publish always 上传，
-          # 这里只补 changelog.json：同一个文件名上传两次容易踩 "already_exists"，
-          # 一旦这一步失败，正文也就跟着丢了。
+          # 这里**不能**用 body_path 写正文。electron-builder 把 release 建成了 draft，
+          # 而 GET /releases/tags/<tag> 看不见 draft：action 于是拿到 404 → 另建一个带正文的
+          # draft → 去重时保留 electron-builder 那个（它有安装包）、把刚建的这个连正文一起删掉。
+          # 步骤还是绿的，正文却是 null —— v0.6.1 / v0.6.2 的 Release 页面就是这么空着的。
+          # 正文改由下一步 scripts/publish-release-notes.mjs 写，写完立刻读回来校验。
+          # 安装包 / blockmap / latest.yml 由上面 electron-builder --publish always 上传，
+          # 这里只补 changelog.json：同一个文件名上传两次容易踩 "already_exists"。
           files: |
             demo/frontend/electron-react-app/release/changelog.json
+
+      # 正文最后写、写完立刻回读。空正文是这条链路上唯一"谁都不报错"的失败：Release 页面空白、
+      # 应用里「更新内容」也空白，所以它必须是一个会红的步骤，而不是一个只能靠肉眼发现的疏漏。
+      - name: Write release body (verified)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/publish-release-notes.mjs --tag '${{ github.ref_name }}' --repo '${{ github.repository }}'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
