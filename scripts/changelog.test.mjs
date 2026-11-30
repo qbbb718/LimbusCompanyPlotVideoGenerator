@@ -9,6 +9,11 @@
  * an empty section, CRLF input, and "the whole file must not collapse into a single section".
  * The last group runs against the real docs/版本更新笔记.md so a changed heading style breaks here
  * instead of shipping an empty release body.
+ *
+ * That last group must judge content, never length. A short release is a normal release: 0.6.2
+ * shipped two bullets (68 chars) and a "> 100 chars" rule failed the entire release run on it.
+ * The invariant is "the section the tag names exists and has at least one bullet", which is also
+ * exactly what `changelog.mjs --version` refuses to publish.
  */
 
 import assert from "node:assert/strict";
@@ -26,6 +31,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REAL_NOTES = path.join(ROOT, "docs/版本更新笔记.md");
+const PKG_JSON = path.join(ROOT, "demo/frontend/electron-react-app/package.json");
 
 let passed = 0;
 const test = (name, fn) => {
@@ -140,7 +146,22 @@ test("real docs/版本更新笔记.md parses into many sections", () => {
 test("the newest section in the real file actually has notes", () => {
   const sections = sortByVersionDesc(parseChangelog(fs.readFileSync(REAL_NOTES, "utf8")));
   const newest = sections[0];
-  assert.ok(newest.notes.length > 100, `newest section (${newest.version}) looks empty`);
+  const notes = newest.notes.trim();
+  // Deliberately not a character-count floor: a two-bullet release is a legitimate release, and
+  // what the release body needs is a bullet list, not a minimum number of characters.
+  assert.notEqual(notes, "", `newest section (${newest.version}) is empty`);
+  assert.match(notes, /^[ \t]*[-*][ \t]+\S/m, `newest section (${newest.version}) has no bullet line`);
+});
+
+test("the version in package.json has a non-empty section (this is what the tag releases)", () => {
+  // The release step runs `changelog.mjs --version <tag>` and fails when the section is missing
+  // or empty. Checking the same thing here turns "the tag run dies after the build" into a red
+  // test on the commit that bumped the version without writing its notes.
+  const { version } = JSON.parse(fs.readFileSync(PKG_JSON, "utf8"));
+  const sections = parseChangelog(fs.readFileSync(REAL_NOTES, "utf8"));
+  const section = findSection(sections, version);
+  assert.ok(section, `no "## ${version}" section in docs/版本更新笔记.md (package.json version)`);
+  assert.ok(section.notes.trim(), `section ${version} is empty; the in-app 更新内容 would be blank`);
 });
 
 if (process.exitCode === 0) {
