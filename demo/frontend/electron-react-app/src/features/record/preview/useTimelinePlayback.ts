@@ -20,8 +20,16 @@ import { FRAME_RATE } from "./useCameraPlayback";
 const FALLBACK_FRAMES = FRAME_RATE;
 
 export interface TimelinePlayback {
-  /** 是否在播 */
+  /** 是否"停在某一帧上"（播放中 **和** 跳帧后都算；判断"真的在走"用 {@link advancing}） */
   playing: boolean;
+  /**
+   * rAF 是否真的在推进（= 正在播放）。
+   *
+   * <p>与 {@link playing} 的差别：`seek()` 会让 `playing === true`（画面停在那一帧），
+   * 但 rAF 已经取消、`advancing === false`。播放声音这类"只该在真的播的时候发生"的副作用
+   * 必须看它，否则拖一下进度条就会开始放声音。
+   */
+  advancing: boolean;
   /** 当前整数帧（0 ~ totalFrames-1）；null = 没在播（此时调用方应按第 0 帧静态显示） */
   frame: number | null;
   /** 已播的浮点帧数（镜头进度插值要用，不能用取整后的帧） */
@@ -48,6 +56,8 @@ export interface TimelinePlayback {
 export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
   const frames = Math.max(1, Math.round(totalFrames || 0)) || FALLBACK_FRAMES;
   const [elapsed, setElapsed] = useState<number | null>(null);
+  /** rAF 是否在推进：播放开始置 true，停止 / 跳帧 / 播完置 false */
+  const [advancing, setAdvancing] = useState(false);
   const [speed, setSpeedState] = useState(1);
   const [loop, setLoopState] = useState(false);
   const rafRef = useRef<number | null>(null);
@@ -73,6 +83,7 @@ export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
 
   const stop = useCallback(() => {
     cancel();
+    setAdvancing(false);
     setElapsed(null);
   }, [cancel]);
 
@@ -85,6 +96,7 @@ export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
   const play = useCallback(() => {
     cancel();
     startRef.current = Date.now();
+    setAdvancing(true);
     setElapsed(0);
 
     const step = () => {
@@ -103,6 +115,7 @@ export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
         }
         // 播完停在最后一帧：方便看清落点（再点播放从头开始）
         setElapsed(framesRef.current - 1);
+        setAdvancing(false);
         rafRef.current = null;
         return;
       }
@@ -116,6 +129,8 @@ export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
   const seek = useCallback(
     (frame: number) => {
       cancel();
+      // 停在某一帧 = 不再推进（声音要跟着停，见 RecordPreview 的播放声音 effect）
+      setAdvancing(false);
       const clamped = Math.min(Math.max(0, Math.round(frame)), framesRef.current - 1);
       // 用 elapsed 非 null 表示"正在显示某一帧"，这样场景层会切到 DOM 渲染路径
       setElapsed(clamped);
@@ -136,6 +151,7 @@ export function useTimelinePlayback(totalFrames: number): TimelinePlayback {
   const elapsedFrames = elapsed === null ? 0 : elapsed;
   return {
     playing: elapsed !== null,
+    advancing,
     frame: elapsed === null ? null : Math.min(frames - 1, Math.floor(elapsed)),
     elapsedFrames,
     totalFrames: frames,

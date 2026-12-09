@@ -3,14 +3,28 @@
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  background-color: var(--ui-bg);
+  color: var(--ui-text);
 }
 
 .app-header {
-  background-color: #f5f5f5;
+  position: relative; /* 右上角的主题切换按钮以它为定位参照 */
+  background-color: var(--ui-surface-alt);
   padding: 15px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--ui-border);
   display: flex;
   flex-direction: column;
+}
+
+/* 网页壳的顶栏是浅色，按钮不能沿用 Electron 壳那套半透明白描边 */
+.app-container .theme-toggle {
+  border-color: var(--ui-border-strong);
+  background-color: var(--ui-surface);
+}
+
+.app-container .theme-toggle:hover {
+  border-color: var(--ui-accent);
+  background-color: var(--ui-accent-soft);
 }
 
 .app-header h1 {
@@ -26,18 +40,18 @@
 .tab-navigation button {
   padding: 8px 15px;
   border: none;
-  background-color: #e6f7ff;
+  background-color: var(--ui-accent-soft);
   border-radius: 4px 4px 0 0;
   cursor: pointer;
   transition: background-color 0.3s;
 }
 
 .tab-navigation button:hover {
-  background-color: #bae7ff;
+  background-color: var(--ui-accent-border);
 }
 
 .tab-navigation button.active {
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
 }
 
@@ -61,8 +75,8 @@
 .loading-spinner {
   width: 40px;
   height: 40px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #1890ff;
+  border: 4px solid var(--ui-border-subtle);
+  border-top: 4px solid var(--ui-accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 15px;

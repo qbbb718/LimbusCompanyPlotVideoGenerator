@@ -1,5 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+// 主题变量表要先于其它样式加载：组件 CSS 里写的是 var(--ui-xxx)，
+// 变量晚一步定义虽然也能用，但首帧会短暂取不到值。
+import "@features/common/theme/uiTheme.css";
 import "@features/app/index.css";
 import App from "@features/app";
 import AppElectron from "@features/app/App_electron";

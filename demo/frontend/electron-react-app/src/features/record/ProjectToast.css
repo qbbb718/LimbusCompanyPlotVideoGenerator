@@ -8,7 +8,7 @@
   max-width: 70vw;
   padding: 10px 18px;
   border-radius: 6px;
-  border-left: 4px solid #1890ff;
+  border-left: 4px solid var(--ui-accent);
   background: rgba(0, 0, 0, 0.82);
   color: #fff;
   font-size: 14px;
@@ -20,15 +20,15 @@
 }
 
 .project-toast-success {
-  border-left-color: #52c41a;
+  border-left-color: var(--ui-success-border);
 }
 
 .project-toast-error {
-  border-left-color: #ff4d4f;
+  border-left-color: var(--ui-danger);
 }
 
 .project-toast-info {
-  border-left-color: #1890ff;
+  border-left-color: var(--ui-accent);
 }
 
 @keyframes project-toast-in {

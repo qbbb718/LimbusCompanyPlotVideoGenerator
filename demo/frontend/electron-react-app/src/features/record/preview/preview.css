@@ -130,8 +130,188 @@
     linear-gradient(to top, rgba(0, 0, 0, 1) 0, rgba(0, 0, 0, 0.5) 5.9%, rgba(0, 0, 0, 0.111) 11.81%, rgba(0, 0, 0, 0.036) 17.71%, rgba(0, 0, 0, 0.008) 29.5%, rgba(0, 0, 0, 0) 47.2%);
 }
 
-/* ===== 热区层（点击命中） ===== */
+/* ===== 台词层（播放 / 跳帧时的 DOM 文字） ===== */
 
+/**
+ * 层级：场景层（z-5）之上、热区层（z-8）之下。
+ *
+ * 成片里台词画在 UI 之后（最上面），但预览里热区必须能接到点击，所以台词层不吃指针事件。
+ * 裁剪交给 `.preview-stage` 的 `overflow: hidden`：台词是设计画布坐标，超出去就该被裁掉。
+ */
+.preview-dialogue-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/**
+ * 一段台词。
+ *
+ * 位置 / 宽度 / 字号 / 行高 / 颜色 / 对齐全部由 `PreviewDialogueText` 按设计画布算好写进
+ * 行内样式（与后端 ProjectConfig + TextLineBreaker 同一套值），这里只负责排版规则：
+ * `pre-wrap` 保留用户手打的换行（后端按 '\n' 硬换行），超宽再自动折行。
+ */
+.preview-dialogue-text {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  font-family: "LCP-ChineseFont", "Microsoft YaHei", "SimHei", sans-serif;
+  letter-spacing: normal;
+}
+
+/* ===== 时长条（本记录播多久 / 现在到哪了） ===== */
+
+/**
+ * 一行：当前时间 · 进度轨 · 总时长 ·（共 N 帧）。
+ *
+ * 与 `.preview-timeline` 同一个视觉语言（灰底浅槽、4px 圆角），但它是"这一条记录"的
+ * 时间轴，上面那条是"整个剧情里选中第几条"，两者不要混。
+ */
+.preview-duration-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 面板被拖窄时让右侧「时长 + 帧数」换到下一行，而不是被裁掉 */
+  flex-wrap: wrap;
+  row-gap: 2px;
+  margin-top: 6px;
+  padding: 1px 8px;
+  min-height: 24px;
+  background: var(--ui-surface-muted);
+  border-radius: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--ui-text-3);
+  /* 数字等宽：播放时秒数跳动不会把两侧挤来挤去 */
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-duration-bar.is-playing {
+  background: var(--ui-accent-soft);
+}
+
+.preview-duration-clock {
+  min-width: 44px;
+  text-align: center;
+  color: var(--ui-text-2);
+}
+
+/* 进度轨：轨道 / 填充 / 刻度都是绝对定位，原生的 range 铺在最上面接事件 */
+.preview-duration-track-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 70px;
+  height: 14px;
+}
+
+.preview-duration-rail,
+.preview-duration-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+}
+
+.preview-duration-rail {
+  right: 0;
+  background: var(--ui-border);
+}
+
+.preview-duration-fill {
+  background: var(--ui-accent-solid);
+  transition: width 0.08s linear;
+}
+
+/* 台词打完的那一帧：记录还没结束、字已经打完了 */
+.preview-duration-marker {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-top: -6px;
+  transform: translateX(-50%);
+  background: #fa8c16;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+}
+
+/* 原生 range 只借它的交互（键盘 / 拖动 / 无障碍），外观全部清掉 */
+.preview-duration-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.preview-duration-input:disabled {
+  cursor: default;
+}
+
+.preview-duration-input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.preview-duration-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  border: 2px solid var(--ui-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.preview-duration-input::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.preview-duration-input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  border: 2px solid var(--ui-accent);
+}
+
+.preview-duration-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--ui-text);
+}
+
+.preview-duration-total {
+  color: var(--ui-accent-text);
+  font-weight: 600;
+}
+
+.preview-duration-frames {
+  color: var(--ui-text-4);
+}
+
+/* ≈ = 后端准数还没拿到（本地近似），提醒用户别拿它当成片时长 */
+.preview-duration-approx {
+  color: var(--ui-warning-text-strong);
+}
+
+/* ===== 热区层（点击命中） ===== */
 .preview-hit-layer {
   position: absolute;
   inset: 0;
@@ -324,22 +504,37 @@
 .preview-mode-bar button {
   padding: 3px 12px;
   font-size: 12px;
-  color: #444;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-2);
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .preview-mode-bar button.active {
   color: #fff;
-  background: #1890ff;
-  border-color: #1890ff;
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
 }
 
 /* 没有可播动画时：按钮仍然可点（点了会给说明），只是视觉上"不像是能用的" */
 .preview-mode-bar button.is-inactive {
-  color: #999;
+  color: var(--ui-text-5);
+  border-style: dashed;
+}
+
+/**
+ * 预览声音开关（🔊 / 🔇）：只影响这一次播放的听感，不改记录、不影响成片音量。
+ * 静音时用虚线灰框，与"不可播"的提示态同一套视觉，一眼看出现在没声音。
+ */
+.preview-mode-bar button.preview-audio-toggle {
+  padding: 3px 7px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.preview-mode-bar button.preview-audio-toggle.is-muted {
+  color: var(--ui-text-5);
   border-style: dashed;
 }
 
@@ -351,17 +546,17 @@
 .preview-mode-chip {
   padding: 3px 12px;
   font-size: 12px;
-  color: #555;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-2);
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   white-space: nowrap;
 }
 
 .preview-mode-chip.active {
   color: #fff;
-  background: #1890ff;
-  border-color: #1890ff;
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
 }
 
 /* 点了 ▶ 但这条记录没有动画时的说明文字 */
@@ -370,9 +565,9 @@
   padding: 5px 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: #ad6800;
-  background: #fffbe6;
-  border: 1px solid #ffe58f;
+  color: var(--ui-warning-text);
+  background: var(--ui-warning-soft);
+  border: 1px solid var(--ui-warning-border);
   border-radius: 4px;
 }
 

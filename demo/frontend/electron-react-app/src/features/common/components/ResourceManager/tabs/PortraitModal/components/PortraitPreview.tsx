@@ -375,8 +375,9 @@ const PortraitPreview = memo(
                 width: "100%",
                 height: "500px", // 增加高度以适应更大的裁剪区域
                 overflow: "hidden",
-                backgroundColor: "#e8e8e8",
-                border: "1px solid #ddd",
+                // 透明立绘的衬底：走主题变量，深色模式里不能留一块浅灰画布
+                backgroundColor: "var(--crop-canvas)",
+                border: "1px solid var(--ui-border)",
                 borderRadius: "4px",
               }}
             >

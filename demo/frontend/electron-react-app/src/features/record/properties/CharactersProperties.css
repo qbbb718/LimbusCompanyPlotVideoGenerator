@@ -9,11 +9,11 @@
 
 /* ===== 立绘条目容器 — 边框包裹 ===== */
 .character-item {
-  border: 2px solid #d9d9d9;
+  border: 2px solid var(--ui-border);
   border-radius: 8px;
   padding: 12px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--ui-surface);
   /* 卡片自己就是容器：下面的 @container 按"这张卡片的宽度"（= 属性面板宽度）
      决定要不要收紧标签、把滑块换行，而不是按整个窗口宽度。 */
   container-type: inline-size;
@@ -82,7 +82,7 @@
   padding: 2px 8px;
   font-size: 12px;
   color: #fff;
-  background-color: #ff4d4f;
+  background-color: var(--ui-danger);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -90,7 +90,7 @@
 }
 
 .delete-character-btn:hover {
-  background-color: #ff7875;
+  background-color: var(--ui-danger-hover);
 }
 
 .character-details {
@@ -119,13 +119,13 @@
   font-size: 12px;
   font-weight: 500;
   margin-bottom: 4px;
-  color: #555;
+  color: var(--ui-text-2);
 }
 
 .char-col select {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 13px;
 }
@@ -169,7 +169,7 @@
   flex: 0 0 85px;
   font-size: 13px;
   font-weight: 500;
-  color: #555;
+  color: var(--ui-text-2);
   text-align: right;
 }
 
@@ -177,7 +177,7 @@
   flex: 0 0 70px;
   width: 70px;
   padding: 5px 6px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 13px;
   text-align: center;
@@ -243,8 +243,8 @@
   min-width: 0;
   height: 12px;
   padding: 0;
-  background-color: #d0d0d0;
-  border: 1px solid #bbb;
+  background-color: var(--ui-border);
+  border: 1px solid var(--ui-border-strong);
   border-radius: 2px;
   cursor: pointer;
   font-size: 0;
@@ -252,12 +252,12 @@
 }
 
 .adjX-quick-btn:hover {
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
 }
 
 .add-form {
-  border: 1px dashed #ddd;
-  background-color: #f9f9f9;
+  border: 1px dashed var(--ui-border);
+  background-color: var(--ui-surface-alt);
 }
 
 /* 添加立绘按钮 — 蓝底白字，与剧情列表旁的 "+" 按钮同款 */
@@ -266,7 +266,7 @@
   padding: 6px 14px;
   font-size: 14px;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -274,12 +274,12 @@
 }
 
 .add-portrait-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .add-character-confirm-btn {
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -290,11 +290,11 @@
 }
 
 .add-character-confirm-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .add-character-confirm-btn:disabled {
-  background-color: #d9d9d9;
+  background-color: var(--ui-border);
   cursor: not-allowed;
 }
 
@@ -312,14 +312,14 @@
   width: 100%;
   box-sizing: border-box;
   cursor: pointer;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   padding: 4px 8px;
   min-height: 56px;
   font: inherit;
   color: inherit;
   text-align: left;
-  background: #fff;
+  background: var(--ui-surface);
   transition: border-color 0.2s;
 }
 
@@ -330,7 +330,7 @@
 }
 
 .portrait-selector-display:hover {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
 }
 
 .portrait-selector-display img {
@@ -338,7 +338,7 @@
   height: 48px;
   object-fit: contain;
   border-radius: 3px;
-  background: #f0f0f0;
+  background: var(--ui-surface-muted);
 }
 
 .portrait-selector-display .portrait-placeholder {
@@ -347,9 +347,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f0f0f0;
+  background: var(--ui-surface-muted);
   border-radius: 3px;
-  color: #999;
+  color: var(--ui-text-5);
   font-size: 20px;
 }
 
@@ -357,7 +357,7 @@
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
-  color: #333;
+  color: var(--ui-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

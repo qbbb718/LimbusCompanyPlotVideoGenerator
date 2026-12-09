@@ -109,6 +109,24 @@
 ```
 - **备用端点**: `GET /plot-video/init-audio` (返回String格式，由PlotVideoController提供)
 
+### 运行期默认值
+- **URL**: `GET /config/defaults`
+- **说明**: 把后端 `application*.yml` 的 `project.*`（缺省见 `ProjectConfig` 的常量）里前端也要用的几个默认值给前端。
+  前端启动时读一次，避免在自己那边再抄一份常量 —— 抄的那份会和成片实际用的值悄悄分叉。
+  读不到时前端回落到自己镜像的常量，**不影响编辑与导出**。
+- **响应**: `Object`
+```json
+{
+  "defaultStayFrames": 75,
+  "defaultDialogueSpeed": 3,
+  "frameRate": 30
+}
+```
+- **字段**:
+  - `defaultStayFrames`: 结尾停留帧数默认值（「文本」页单条记录的「结尾停留（帧）」留空时用的就是它）
+  - `defaultDialogueSpeed`: 新建记录的默认显示速度档位（1~6）
+  - `frameRate`: 帧率（帧 ↔ 秒换算）
+
 ---
 
 ## 2. 剧情记录 (Records)
@@ -180,6 +198,35 @@
 - **请求体**: `Record` JSON 对象
 - **响应**: PNG 图片字节流
 
+### 查询记录时长
+- **URL**: `POST /records/duration`
+- **说明**: 算出这条记录在成片里有多少帧，并返回构成。公式
+  `时长 = max(文字, 音频, 动画) + 结尾停留帧数`（音频要探测文件、动画要读 clip 参数，前端算不出来）。
+  预览的时间轴与导出用的是同一套计算，所以这里的数就是成片的帧数
+- **请求体**:
+```json
+{
+  "record": { ... },
+  "plot": true,
+  "stayFrames": 75
+}
+```
+- **`stayFrames`**: **工程级**结尾停留帧数（「全局设置 → 结尾停留时长」），不传时用后端 config 的默认值。
+  单条记录在「文本」页设了自己的 `record.stayFrames` 时**以记录为准**，
+  优先级：`record.stayFrames` > 请求里的 `stayFrames` > `ProjectConfig.DEFAULT_STAY_FRAMES`
+- **响应**:
+```json
+{
+  "frames": 315,
+  "audioFrames": 240,
+  "textFrames": 180,
+  "animationFrames": 315,
+  "stayFrames": 150,
+  "frameRate": 30
+}
+```
+- **`stayFrames`（响应）**: 这条记录**实际生效**的停留帧数（记录自己的优先），前端时长条的「结尾停留」分项显示的就是它
+
 ### 生成视频
 - **URL**: `POST /generate-video`
 - **说明**: 根据记录列表异步生成视频，立即返回 `taskId`，进度用 `GET /generate-video/progress/{taskId}` 轮询
@@ -194,7 +241,8 @@
   "layerTypes": ["FULL"],
   "keepTempFiles": false,
   "projectName": "我的项目",
-  "plot": true
+  "plot": true,
+  "stayFrames": 75
 }
 ```
 - **`outputPath`**: 导出目录（不是文件名），目录不存在时后端会创建
@@ -204,6 +252,9 @@
   名称里的非法文件名字符会被过滤，为空则不加前缀
 - **`plot`**: 是否剧情模式（全局设置的「剧情类型」：剧情 `true` / 人格故事 `false`），
   默认 `true`；该值传给 `BatchVideoProcessor.processRecordList(...)` 影响画面样式
+- **`stayFrames`**: **工程级**结尾停留帧数（「全局设置 → 结尾停留时长」），默认 75（帧）。
+  单条记录自带 `record.stayFrames` 时以记录为准（优先级同上），并且它会进片段缓存指纹 ——
+  只改某一条记录的停留时长再导出，只会重渲那一条的片段
 - **响应**: 任务ID（`taskId`）
 
 ---

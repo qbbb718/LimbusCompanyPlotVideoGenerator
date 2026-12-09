@@ -66,16 +66,6 @@ const OutputSection: React.FC<OutputSectionProps> = ({ projectSettings, handleCh
             ))}
           </select>
         </div>
-        <div className="form-group">
-          <label>主题</label>
-          <select
-            value={projectSettings.theme}
-            onChange={(e) => handleChange('theme', e.target.value)}
-          >
-            <option value="light">浅色</option>
-            <option value="dark">深色</option>
-          </select>
-        </div>
       </div>
     </div>
   );

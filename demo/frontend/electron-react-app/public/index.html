@@ -16,6 +16,35 @@
     -->
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <!--
+      深色模式：在样式表/JS 生效之前先把 data-theme 写到 <html> 上，
+      否则深色用户每次启动都会先看到一帧白底（窗口底色、滚动条都是亮的）。
+      这里只读 lcpgv_project_settings.theme（与 src/features/common/theme/uiTheme.ts
+      同一份语义）：light / dark / system，非法值按 system 处理。
+    -->
+    <script>
+      (function () {
+        try {
+          var mode = "system";
+          var raw = window.localStorage.getItem("lcpgv_project_settings");
+          if (raw) {
+            var saved = JSON.parse(raw);
+            if (saved && (saved.theme === "light" || saved.theme === "dark" || saved.theme === "system")) {
+              mode = saved.theme;
+            }
+          }
+          var dark =
+            mode === "dark" ||
+            (mode === "system" &&
+              typeof window.matchMedia === "function" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (error) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
+    <!--
       Notice the use of %PUBLIC_URL% in the tags above.
       It will be replaced with the URL of the `public` folder during the build.
       Only files inside the `public` folder can be referenced from the HTML.

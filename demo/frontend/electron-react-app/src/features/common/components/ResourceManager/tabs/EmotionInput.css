@@ -8,24 +8,24 @@
   width: 100%;
   box-sizing: border-box;
   padding: 8px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 14px;
-  background: #fff;
-  color: #333;
+  background: var(--ui-surface);
+  color: var(--ui-text);
   cursor: pointer;
   transition: border-color 0.2s;
 }
 
 .emotion-select:focus {
-  border-color: #4a90e2;
+  border-color: var(--ui-accent);
   outline: none;
   box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
 }
 
 .emotion-info {
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   margin-top: 5px;
   font-style: italic;
   line-height: 1.5;
@@ -35,7 +35,7 @@
 .crop-container {
   position: relative;
   margin-top: 15px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
   max-width: 100%;
@@ -55,7 +55,7 @@
 
 .crop-box {
   position: absolute;
-  border: 2px dashed #4a90e2;
+  border: 2px dashed var(--ui-accent);
   box-sizing: border-box;
   cursor: move;
   /* 裁剪框内部显示原图，外部压暗 */
@@ -81,7 +81,7 @@
   bottom: -5px;
   width: 10px;
   height: 10px;
-  background-color: #4a90e2;
+  background-color: var(--ui-accent);
   border-radius: 50%;
   cursor: se-resize;
 }

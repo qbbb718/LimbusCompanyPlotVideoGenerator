@@ -46,12 +46,37 @@ public class RecordDurationCalculator {
     /**
      * 计算Record的总时长（帧数）- 指定结尾停留帧数。
      *
-     * @param stayFrames 结尾停留帧数（工程级设置，随导出请求传入；默认
+     * @param stayFrames 工程级结尾停留帧数（随导出请求传入；默认
      *                   {@link ProjectConfig#DEFAULT_STAY_FRAMES}）。**不要**改成读静态字段的运行时 set —
      *                   导出是异步队列，改 static 会让并发任务互相污染。
+     *                   <p>记录自己设了 {@link Record#getStayFrames()} 时以记录为准，
+     *                   见 {@link #effectiveStayFrames}。</p>
      */
     public static int calculateDurationFrames(Record record, int frameRate, boolean plot, int stayFrames) {
         return breakdown(record, frameRate, plot, stayFrames).totalFrames();
+    }
+
+    /**
+     * @function 取一条记录**实际生效**的结尾停留帧数
+     *
+     * <p>优先级：</p>
+     * <ol>
+     *   <li>记录自己的 {@code stayFrames}（「文本」页给单条记录调的，随记录 / 请求体一起过来）；</li>
+     *   <li>工程级 {@code stayFrames}（导出 / 时长请求里带的「全局设置」值）；</li>
+     *   <li>后端 config 的默认值 —— 请求体不带这个字段时，它的默认值就是
+     *       {@link ProjectConfig#DEFAULT_STAY_FRAMES}。</li>
+     * </ol>
+     *
+     * <p>负值一律按 0 处理（0 = 播完立刻切）。</p>
+     *
+     * @param record            记录（可为 null）
+     * @param projectStayFrames 工程级结尾停留帧数
+     * @return 实际参与时长计算的停留帧数（≥ 0）
+     */
+    public static int effectiveStayFrames(Record record, int projectStayFrames) {
+        Integer own = (record == null) ? null : record.getStayFrames();
+        int value = (own != null) ? own : projectStayFrames;
+        return Math.max(0, value);
     }
 
     /**
@@ -73,6 +98,9 @@ public class RecordDurationCalculator {
 
     /**
      * 计算时长的分项构成（公式与 {@link #calculateDurationFrames} 完全一致，只是把中间量暴露出来）。
+     *
+     * <p>结尾停留用的是 {@link #effectiveStayFrames}（记录自己的优先），所以返回的
+     * {@code stayFrames} 就是这条记录真正多停的帧数 —— 前端时长条的「结尾停留」分项据此显示。</p>
      */
     public static DurationBreakdown breakdown(Record record, int frameRate, boolean plot, int stayFrames) {
         if (record == null) {
@@ -86,7 +114,7 @@ public class RecordDurationCalculator {
         int audioDuration = calculateAudioDuration(record, frameRate);
         int textDuration = calculateTextDuration(record, frameRate);
         int animationDuration = RecordAnimation.animationEndFrame(record, plot);
-        int safeStay = Math.max(0, stayFrames);
+        int safeStay = effectiveStayFrames(record, stayFrames);
         int finalDuration = Math.max(Math.max(audioDuration, textDuration), animationDuration) + safeStay;
 
         logger.info("Record时长计算完成 - Record ID: {}, 音频: {}帧, 文字: {}帧, 动画: {}帧, 停留: {}帧, 最终: {}帧 (约{}秒)",

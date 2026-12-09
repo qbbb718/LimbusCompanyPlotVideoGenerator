@@ -1,0 +1,287 @@
+/**
+ * 界面主题（深色模式）的配色变量与基础样式。
+ *
+ * <p>这里只放「界面外壳」的颜色，不放成片画面（预览舞台、台词文字、立绘）的颜色：
+ * 预览区域模拟的是导出的视频，必须和成片一致，不能跟着界面主题变。
+ *
+ * <p>用法：组件 CSS 一律写 `var(--ui-xxx)`，不要写死浅色值；深色模式只改这一份变量表。
+ * `html` 上的 `data-theme` 由 `uiTheme.ts` 维护（light / dark），
+ * `color-scheme` 同时切换，让滚动条、原生下拉框、日期选择器等系统控件一起变深。
+ *
+ * <p>变量名里的数字后缀表示「同一用途由深到浅的档位」：
+ * `--ui-text` 是主文字，`--ui-text-2` 次一级，……，`--ui-text-5` 是最浅的提示文字。
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---- 中性色：底色 / 表面 / 边框 / 文字 ---- */
+  --ui-bg: #f5f5f5; /* 窗口底色 */
+  --ui-surface: #ffffff; /* 面板、卡片、输入框 */
+  --ui-surface-alt: #fafafa; /* 次级表面：表头、说明块 */
+  --ui-surface-muted: #f0f0f0; /* 进度槽、时间轴槽 */
+  --ui-surface-strong: #e8e8e8; /* 更深的填充：禁用态、分隔块 */
+  --ui-border: #dddddd; /* 常规描边 */
+  --ui-border-subtle: #eeeeee; /* 弱描边（列表分隔线） */
+  --ui-border-strong: #cccccc; /* 强描边（可交互控件的边界） */
+  --ui-text: #333333; /* 主文字 */
+  --ui-text-2: #555555;
+  --ui-text-3: #666666;
+  --ui-text-4: #888888;
+  --ui-text-5: #999999;
+
+  /* ---- 主题蓝 ---- */
+  --ui-accent: #1890ff; /* 描边 / 焦点框 / 图标 */
+  --ui-accent-hover: #40a9ff;
+  --ui-accent-strong: #096dd9;
+  --ui-accent-deep: #1d39c4;
+  --ui-accent-text: #1890ff; /* 蓝色文字（链接、页签文字） */
+  --ui-accent-solid: #1890ff; /* 蓝色实心按钮的底（上面是白字） */
+  --ui-accent-solid-hover: #40a9ff;
+  --ui-accent-solid-strong: #096dd9; /* 更深一档的实心蓝（次要按钮 / 已按下的按钮） */
+  --ui-accent-soft: #e6f4ff; /* 浅蓝底：选中项、激活的页签 */
+  --ui-accent-faint: #f0f7ff; /* 更浅的蓝底：悬停 */
+  --ui-accent-border: #91caff;
+  /* 少数按钮用的"信息蓝"与"成功绿"实心色，保留各自原本的色相 */
+  --ui-info-solid: #3a86ff;
+  --ui-info-solid-hover: #2f6dd0;
+  --ui-success-solid: #4caf50;
+  --ui-success-solid-hover: #45a049;
+
+  /* ---- 选中 / 多选 / 拖放高亮 ---- */
+  --ui-selected: #d6ecff;
+  --ui-selected-strong: #c3e2ff;
+  --ui-selected-soft: #e3f0ff;
+  --ui-selected-text: #002766;
+  --ui-selected-text-2: #003a8c;
+  /* 列表拖放时的整块落点提示：半透明浮在列表上，浅色是"几乎白"，深色是"深蓝玻璃" */
+  --ui-drop-zone: rgba(245, 249, 255, 0.97);
+
+  /* ---- 状态色 ---- */
+  --ui-danger: #ff4d4f;
+  --ui-danger-hover: #ff7875;
+  --ui-danger-text: #cf1322;
+  --ui-danger-soft: #fff1f0;
+  --ui-danger-border: #ffccc7;
+  --ui-warning-text: #ad6800;
+  --ui-warning-text-strong: #d46b08;
+  --ui-warning-soft: #fffbe6;
+  --ui-warning-border: #ffe58f;
+  --ui-success: #52c41a;
+  --ui-success-text: #237804;
+  --ui-success-soft: #f6ffed;
+  --ui-success-border: #b7eb8f;
+
+  /* ---- 图片裁剪器的遮罩 / 参考线（AdvancedImageCropper 的兜底色） ---- */
+  --crop-canvas: #e8e8e8; /* 裁剪画布（透明立绘的衬底） */
+  --crop-veil: rgba(232, 232, 232, 0.78);
+  --crop-line: rgba(0, 0, 0, 0.35);
+  --crop-line-hover: rgba(0, 0, 0, 0.65);
+  --crop-grid: rgba(0, 0, 0, 0.2);
+
+  /* ---- 顶栏（两种主题都是深色，深色模式下更黑一档） ---- */
+  --app-header-bg: #2c3e50;
+
+  /* ---- 停靠面板（DockLayout：蓝灰配色） ---- */
+  --dock-bg: #eef2f7;
+  --dock-bar: #f7f9fc;
+  --dock-surface: #ffffff;
+  --dock-border: #d3dce9;
+  --dock-border-soft: #dbe3ee;
+  --dock-border-faint: #e4ebf5;
+  --dock-text: #5a6b86;
+  --dock-text-strong: #3d4d66;
+  --dock-text-muted: #8a99ad;
+  --dock-accent: #1668dc;
+  --dock-hover: #f0f8ff;
+  --dock-tab-hover: #eaf3ff;
+  --dock-header-gradient: linear-gradient(#fbfdff, #f1f5fb);
+  --dock-float-gradient: linear-gradient(#f8fbff, #e9f1fc);
+
+  /* ---- 序列帧动画（SpriteAnimationsTab：橄榄绿配色） ---- */
+  --sprite-border: #e3e6cc;
+  --sprite-border-strong: #c8cf9d;
+  --sprite-text: #55603c;
+  --sprite-text-2: #7a8465;
+  --sprite-text-strong: #3f4a2a;
+  --sprite-surface: #fdfef7;
+  --sprite-surface-soft: #f7f9ea;
+  --sprite-accent: #b8c46a;
+  --sprite-gold: #d9c05a; /* 海报帧的琥珀色描边 */
+  --sprite-checker-a: #f2f4e8;
+  --sprite-checker-b: #ffffff;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 深色不是把浅色反过来：底色偏冷灰，表面比底色亮一档，层级才看得出来 */
+  --ui-bg: #141619;
+  --ui-surface: #1e2126;
+  --ui-surface-alt: #1a1d21;
+  --ui-surface-muted: #262a30;
+  --ui-surface-strong: #2e333a;
+  --ui-border: #383d45;
+  --ui-border-subtle: #2a2e34;
+  --ui-border-strong: #4a505a;
+  --ui-text: #e6e8eb;
+  --ui-text-2: #c3c7cd;
+  --ui-text-3: #aab0b8;
+  --ui-text-4: #9298a1;
+  --ui-text-5: #7d838c;
+
+  /* 蓝色在深色底上要提亮才看得清；实心按钮仍然用较暗的蓝配白字 */
+  --ui-accent: #4d9fff;
+  --ui-accent-hover: #6fb2ff;
+  --ui-accent-strong: #7cbaff;
+  --ui-accent-deep: #a5cdff;
+  --ui-accent-text: #5aa8ff;
+  --ui-accent-solid: #2a6db5;
+  --ui-accent-solid-hover: #3580cc;
+  --ui-accent-solid-strong: #2668a8;
+  --ui-accent-soft: #16324e;
+  --ui-accent-faint: #182838;
+  --ui-accent-border: #2f5f92;
+  --ui-info-solid: #3d78d6;
+  --ui-info-solid-hover: #4a86e4;
+  --ui-success-solid: #3f8f45;
+  --ui-success-solid-hover: #4a9a50;
+
+  --ui-selected: #1f4a75;
+  --ui-selected-strong: #275986;
+  --ui-selected-soft: #1b3a58;
+  --ui-selected-text: #dbeafe;
+  --ui-selected-text-2: #c7dcf7;
+  --ui-drop-zone: rgba(20, 34, 49, 0.97);
+
+  --ui-danger: #d64f52;
+  --ui-danger-hover: #e2686b;
+  --ui-danger-text: #ff8585;
+  --ui-danger-soft: #3a1f22;
+  --ui-danger-border: #6b2f34;
+  --ui-warning-text: #ffc069;
+  --ui-warning-text-strong: #ffb066;
+  --ui-warning-soft: #3a2f18;
+  --ui-warning-border: #6b5424;
+  --ui-success: #3f9e46;
+  --ui-success-text: #7fd18a;
+  --ui-success-soft: #1c3324;
+  --ui-success-border: #2f5e3a;
+
+  --crop-canvas: #262a30;
+  --crop-veil: rgba(18, 20, 23, 0.78);
+  --crop-line: rgba(255, 255, 255, 0.45);
+  --crop-line-hover: rgba(255, 255, 255, 0.8);
+  --crop-grid: rgba(255, 255, 255, 0.2);
+
+  --app-header-bg: #0f141a;
+
+  --dock-bg: #171a1f;
+  --dock-bar: #1c2026;
+  --dock-surface: #1e2126;
+  --dock-border: #343c48;
+  --dock-border-soft: #2c333d;
+  --dock-border-faint: #262c35;
+  --dock-text: #a9b3c1;
+  --dock-text-strong: #d3dae4;
+  --dock-text-muted: #7b8595;
+  --dock-accent: #6fb2ff;
+  --dock-hover: #22303f;
+  --dock-tab-hover: #1f2b39;
+  --dock-header-gradient: linear-gradient(#22272e, #1b1f25);
+  --dock-float-gradient: linear-gradient(#222831, #1a1f26);
+
+  --sprite-border: #3a4132;
+  --sprite-border-strong: #4c563e;
+  --sprite-text: #c3cbb2;
+  --sprite-text-2: #9aa486;
+  --sprite-text-strong: #e0e6d2;
+  --sprite-surface: #1c1f19;
+  --sprite-surface-soft: #24291f;
+  --sprite-accent: #9fb35c;
+  --sprite-gold: #b3923f;
+  --sprite-checker-a: #2a2d24;
+  --sprite-checker-b: #22251e;
+}
+
+/* 主题切换时不要闪白：根节点和 body 直接跟随变量 */
+html,
+body {
+  background-color: var(--ui-bg);
+  color: var(--ui-text);
+}
+
+/*
+ * 原生输入控件的底色。
+ *
+ * <p>Chromium 在 `color-scheme: dark` 下给 input/select/textarea 的是它自己的灰
+ * （约 #3b3b3b），比面板表面亮一大截，深色模式里像贴了张纸条。这里统一换成
+ * `--ui-surface`。用 `:where()` 把特异性降到 0：组件自己的 `.xxx input` 规则
+ * 仍然优先，不会盖掉取色器、裁剪器里那些刻意写死的底色。
+ *
+ * <p>浅色模式下 `--ui-surface` 就是白色，与原来的 UA 样式一致，不影响现有观感。
+ */
+:where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ):not([type="color"])
+  ),
+:where(select),
+:where(textarea) {
+  background-color: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+/* 占位符：深色下默认灰偏亮，压到和提示文字同一档 */
+html[data-theme="dark"] :where(input, textarea)::placeholder {
+  color: var(--ui-text-5);
+  opacity: 1;
+}
+
+/* ===== 顶栏右上角的深色模式切换按钮 ===== */
+.theme-toggle {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.1);
+  /* 顶栏是深色（Electron 壳）时继承白色，网页壳的浅色顶栏则继承深色文字 */
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  /* 顶栏整体是窗口拖拽区，按钮必须自己退出拖拽，否则点不动 */
+  -webkit-app-region: no-drag;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.theme-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.theme-toggle-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* 窄窗口只留图标：标题和页签已经占满一行 */
+@media (max-width: 900px) {
+  .theme-toggle-label {
+    display: none;
+  }
+
+  .theme-toggle {
+    padding: 4px 7px;
+  }
+}

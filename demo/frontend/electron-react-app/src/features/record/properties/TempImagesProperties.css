@@ -30,15 +30,15 @@
   margin: 0 0 10px;
   font-size: 12px;
   line-height: 1.5;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .temp-image-item {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--ui-border-subtle);
   border-radius: 6px;
   padding: 10px;
   margin-bottom: 10px;
-  background: #fafafa;
+  background: var(--ui-surface-alt);
   /* 与立绘卡片同一套窄面板口径：卡片自己当容器，
      下面的 @container 按卡片宽度（= 属性面板宽度）收紧标签，而不是按窗口宽度。 */
   container-type: inline-size;
@@ -97,7 +97,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eee;
+  background: var(--ui-surface-strong);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -156,7 +156,7 @@
 .temp-col-dim label {
   font-size: 13px;
   font-weight: 500;
-  color: #555;
+  color: var(--ui-text-2);
   margin-bottom: 0;
   white-space: nowrap;
 }
@@ -173,7 +173,7 @@
   padding: 6px 14px;
   font-size: 14px;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -181,5 +181,5 @@
 }
 
 .add-temp-image-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }

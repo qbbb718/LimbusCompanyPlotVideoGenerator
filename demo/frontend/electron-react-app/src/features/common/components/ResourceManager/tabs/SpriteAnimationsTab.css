@@ -44,7 +44,7 @@
   gap: 6px;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid #e3e6cc;
+  border-right: 1px solid var(--sprite-border);
   padding-right: 10px;
 }
 
@@ -59,7 +59,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 5px 8px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   font-size: 13px;
 }
@@ -84,7 +84,7 @@
   gap: 4px;
   min-width: 0;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
   cursor: pointer;
 }
 
@@ -109,7 +109,7 @@
 }
 
 .sprite-anim-selectbar.is-active {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
   box-shadow: inset 0 0 0 1px #dfe4c4;
 }
 
@@ -117,7 +117,7 @@
   min-width: 0;
   flex: 1 1 auto;
   font-size: 11px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,7 +129,7 @@
   gap: 4px;
   flex: 0 0 auto;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -157,27 +157,27 @@
   align-items: center;
   min-width: 0;
   padding: 6px;
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 6px;
   cursor: pointer;
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 .sprite-anim-card:hover {
-  border-color: #c8cf9d;
-  background: #f9fbef;
+  border-color: var(--sprite-border-strong);
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-anim-card.is-selected {
-  border-color: #b8c46a;
+  border-color: var(--sprite-accent);
   box-shadow: inset 3px 0 0 #b8c46a;
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 /* 多选导出时勾中的卡片：与"当前编辑"用不同的强调方式，避免混淆 */
 .sprite-anim-card.is-checked {
-  border-color: #b8c46a;
-  background: #fbfdf0;
+  border-color: var(--sprite-accent);
+  background: var(--sprite-surface-soft);
 }
 
 /* 多选态下的勾选框：浮在封面上，**不挤占布局**（进出选择模式时卡片不会重排） */
@@ -208,7 +208,7 @@
   object-fit: contain;
   flex: 0 0 auto;
   border-radius: 4px;
-  background: repeating-conic-gradient(#f2f4e8 0% 25%, #ffffff 0% 50%) 50% / 10px 10px;
+  background: repeating-conic-gradient(var(--sprite-checker-a) 0% 25%, var(--sprite-checker-b) 0% 50%) 50% / 10px 10px;
 }
 
 .sprite-anim-card-meta {
@@ -216,11 +216,11 @@
   flex-direction: column;
   min-width: 0;
   font-size: 12px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
 }
 
 .sprite-anim-card-meta strong {
-  color: #333a22;
+  color: var(--sprite-text-strong);
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -236,7 +236,7 @@
 .sprite-anim-message {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #3f6b2c;
+  color: var(--ui-success-text);
   padding: 4px 0;
   overflow-wrap: anywhere;
   /* 批量导入/导出的失败清单可能很长：给个上限自己滚，别把整个素材列表挤没 */
@@ -245,7 +245,7 @@
 }
 
 .sprite-anim-message.is-error {
-  color: #b3352c;
+  color: var(--ui-danger-text);
 }
 
 /* ==================== 右侧编辑器 ==================== */
@@ -275,23 +275,23 @@
   font-size: 15px;
   font-weight: 600;
   padding: 4px 6px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
 }
 
 .sprite-anim-save {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   min-width: 56px;
 }
 
 .sprite-anim-save.is-error {
-  color: #b3352c;
+  color: var(--ui-danger-text);
 }
 
 .sprite-anim-save.is-saved {
-  color: #3f6b2c;
+  color: var(--ui-success-text);
 }
 
 .sprite-anim-editor-actions {
@@ -326,17 +326,17 @@
 }
 
 .sprite-anim-settings section {
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 6px;
   padding: 8px;
-  background: #fdfef7;
+  background: var(--sprite-surface);
   min-width: 0;
 }
 
 .sprite-anim-settings h4 {
   margin: 0;
   font-size: 13px;
-  color: #55603c;
+  color: var(--sprite-text);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -385,7 +385,7 @@
   min-width: 3.6em;
   font-size: 13px;
   font-weight: 500;
-  color: #555;
+  color: var(--ui-text-2);
   text-align: right;
   white-space: nowrap;
 }
@@ -395,9 +395,9 @@
   min-width: 92px;
   max-width: 100%;
   padding: 4px 6px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 /* 缩略图缩放的输入框是 text + inputMode=decimal（number 会把 "0." / "1." 净化成空串），
@@ -410,7 +410,7 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 4px 6px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   text-align: center;
 }
@@ -421,17 +421,17 @@
   width: 22px;
   height: 25px;
   padding: 0;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 4px;
-  background: #fff;
-  color: #3f4a2a;
+  background: var(--ui-surface);
+  color: var(--sprite-text-strong);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
 }
 
 .sprite-anim-field > .sprite-anim-step:hover:not(:disabled) {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-anim-field > .sprite-anim-step:disabled {
@@ -452,30 +452,30 @@
   min-width: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   overflow-wrap: anywhere;
 }
 
 .sprite-anim-btn {
   flex: 0 0 auto;
   padding: 4px 10px;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 4px;
-  background: #fff;
-  color: #3f4a2a;
+  background: var(--ui-surface);
+  color: var(--sprite-text-strong);
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sprite-anim-btn:hover:not(:disabled) {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 /* 主按钮（「确认导出」）：与其它小按钮区分开，一眼知道下一步点哪 */
 .sprite-anim-btn.is-primary {
-  border-color: #b8c46a;
-  background: #f4f7e2;
+  border-color: var(--sprite-accent);
+  background: var(--sprite-surface-soft);
   font-weight: 600;
 }
 
@@ -487,7 +487,7 @@
 /* 说明文字：**允许换行**（本来就长），别用省略号把关键信息藏掉 */
 .sprite-anim-readonly {
   font-size: 12px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   line-height: 1.5;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -495,7 +495,7 @@
 
 .sprite-anim-warn {
   font-size: 12px;
-  color: #b2621c;
+  color: var(--ui-warning-text);
 }
 
 /* 单行省略 + 悬浮看全文（title 由组件带上） */
@@ -509,7 +509,7 @@
 .sprite-anim-tab .global-hint {
   font-size: 12px;
   line-height: 1.5;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
@@ -527,10 +527,10 @@
 
 /* 待选态：整块列表用一个不占位的虚线框圈出来（outline 不改变布局，进出不跳） */
 .sprite-anim-holds.is-picking {
-  outline: 1px dashed #b8c46a;
+  outline: 1px dashed var(--sprite-accent);
   outline-offset: 1px;
   border-radius: 6px;
-  background: #fbfdf0;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-anim-hold {
@@ -550,7 +550,7 @@
   font-size: 10px;
   line-height: 13px;
   font-weight: 600;
-  color: #a1801c;
+  color: var(--sprite-gold);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -560,16 +560,16 @@
   width: 44px;
   height: 44px;
   object-fit: contain;
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 3px;
-  background: repeating-conic-gradient(#f2f4e8 0% 25%, #ffffff 0% 50%) 50% / 10px 10px;
+  background: repeating-conic-gradient(var(--sprite-checker-a) 0% 25%, var(--sprite-checker-b) 0% 50%) 50% / 10px 10px;
 }
 
 .sprite-anim-hold input {
   width: 52px;
   box-sizing: border-box;
   padding: 2px 4px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   font-size: 12px;
   text-align: center;
@@ -577,33 +577,33 @@
 
 /* 当前缩略图：金边框 + 底色 + 角标，一眼能认出来 */
 .sprite-anim-hold.is-poster {
-  border-color: #d9c05a;
-  background: #fffbe8;
+  border-color: var(--sprite-gold);
+  background: var(--ui-warning-soft);
 }
 
 .sprite-anim-hold.is-poster img {
-  border-color: #d9c05a;
+  border-color: var(--sprite-gold);
   box-shadow: 0 0 0 2px rgba(217, 192, 90, 0.35);
 }
 
 /* 待选态：每帧都是可点目标 */
 .sprite-anim-hold.is-pickable {
   cursor: pointer;
-  border-color: #dfe4c4;
-  background: #fff;
+  border-color: var(--sprite-border);
+  background: var(--ui-surface);
 }
 
 .sprite-anim-hold.is-pickable:hover,
 .sprite-anim-hold.is-pickable:focus-visible {
-  border-color: #b8c46a;
-  background: #f2f7dd;
+  border-color: var(--sprite-accent);
+  background: var(--sprite-surface-soft);
   outline: none;
   box-shadow: 0 0 0 2px rgba(184, 196, 106, 0.35);
 }
 
 .sprite-anim-hold.is-pickable.is-poster {
-  border-color: #d9c05a;
-  background: #fffbe8;
+  border-color: var(--sprite-gold);
+  background: var(--ui-warning-soft);
 }
 
 /* 待选态下时长输入框不可编辑：整格是一个"点选目标"，别让点输入框变成打字 */
@@ -616,24 +616,24 @@
 .sprite-anim-pick {
   flex: 0 0 auto;
   padding: 4px 10px;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 14px;
-  background: #fff;
-  color: #55603c;
+  background: var(--ui-surface);
+  color: var(--sprite-text);
   font-size: 12px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sprite-anim-pick:hover:not(:disabled) {
-  border-color: #b8c46a;
-  background: #f7f9ea;
+  border-color: var(--sprite-accent);
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-anim-pick.is-active {
   border-color: #a9801c;
-  background: #fff3c9;
-  color: #7a5c0b;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning-text);
   font-weight: 600;
   box-shadow: 0 0 0 2px rgba(217, 192, 90, 0.35);
 }
@@ -647,16 +647,16 @@
 .sprite-anim-pick-hint {
   margin: 0 0 6px;
   padding: 4px 8px;
-  border: 1px solid #e6d28a;
+  border: 1px solid var(--sprite-gold);
   border-radius: 4px;
-  background: #fff3c9;
-  color: #7a5c0b;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning-text);
   font-size: 12px;
   line-height: 1.5;
 }
 
 .sprite-anim-holds-section.is-picking {
-  border-color: #d9c05a;
+  border-color: var(--sprite-gold);
   box-shadow: inset 0 0 0 1px rgba(217, 192, 90, 0.45);
 }
 
@@ -664,7 +664,7 @@
 .sprite-anim-place {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px dashed #e3e6cc;
+  border-top: 1px dashed var(--sprite-border);
 }
 
 .sprite-anim-place .sprite-anim-row:last-child {
@@ -675,7 +675,7 @@
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #55603c;
+  color: var(--sprite-text);
 }
 
 /* ==================== 预览区 ==================== */
@@ -704,7 +704,7 @@
   gap: 6px 8px;
   min-width: 0;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
 }
 
 /* 只给工具栏自己的按钮：下拉框（CharacterSelect）内部的触发器和选项自带样式，
@@ -713,16 +713,16 @@
   flex: 0 0 auto;
   font-size: 12px;
   padding: 3px 8px;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 4px;
-  background: #fff;
-  color: #3f4a2a;
+  background: var(--ui-surface);
+  color: var(--sprite-text-strong);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sprite-preview-toolbar > button:hover:not(:disabled) {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-preview-toolbar > button:disabled {
@@ -743,7 +743,7 @@
   min-width: 0;
   max-width: 150px;
   padding: 3px 4px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   font-size: 12px;
   text-overflow: ellipsis;
@@ -756,7 +756,7 @@
 
 /* 一个带立绘的角色都没有时：不给一个空气下拉，直接说明原因（舞台里另有大字提示） */
 .sprite-preview-field-empty {
-  color: #8a9270;
+  color: var(--sprite-text-2);
   white-space: nowrap;
 }
 
@@ -774,18 +774,18 @@
 .sprite-preview-field .character-select-trigger {
   gap: 5px;
   padding: 1px 4px;
-  border-color: #d9ddc0;
+  border-color: var(--sprite-border);
   border-radius: 4px;
   font-size: 12px;
   line-height: 20px;
 }
 
 .sprite-preview-field .character-select-trigger:hover {
-  border-color: #b8c46a;
+  border-color: var(--sprite-accent);
 }
 
 .sprite-preview-field .character-select-trigger:focus-visible {
-  border-color: #b8c46a;
+  border-color: var(--sprite-accent);
   outline: 2px solid rgba(184, 196, 106, 0.55);
   outline-offset: 1px;
 }
@@ -804,7 +804,7 @@
   min-width: 190px;
   max-height: 236px;
   overscroll-behavior: contain;
-  border-color: #d9ddc0;
+  border-color: var(--sprite-border);
 }
 
 .sprite-preview-field .character-select-option {
@@ -814,12 +814,12 @@
 }
 
 .sprite-preview-field .character-select-option:hover {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-preview-field .character-select-option.selected {
-  background: #f2f7dd;
-  color: #3f4a2a;
+  background: var(--sprite-surface-soft);
+  color: var(--sprite-text-strong);
   font-weight: 600;
 }
 
@@ -831,23 +831,23 @@
   gap: 6px 8px;
   min-width: 0;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
 }
 
 .sprite-preview-transport button {
   flex: 0 0 auto;
   font-size: 12px;
   padding: 4px 10px;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 4px;
-  background: #fff;
-  color: #3f4a2a;
+  background: var(--ui-surface);
+  color: var(--sprite-text-strong);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sprite-preview-transport button:hover:not(:disabled) {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-preview-transport button:disabled {
@@ -857,15 +857,15 @@
 
 /* 播放/停止合并成的单键双态：未播放=播放（绿），播放中=停止（橙） */
 .sprite-preview-transport .sprite-preview-play {
-  border-color: #b8c46a;
-  background: #f4f7e2;
+  border-color: var(--sprite-accent);
+  background: var(--sprite-surface-soft);
   font-weight: 600;
 }
 
 .sprite-preview-transport .sprite-preview-play[aria-pressed="true"] {
   border-color: #c47a2c;
-  background: #fdeedd;
-  color: #8a4a10;
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning-text);
 }
 
 .sprite-preview-loop {
@@ -888,15 +888,15 @@
 .sprite-preview-frame {
   flex: 1 1 auto;
   min-width: 0;
-  color: #7a8465;
+  color: var(--sprite-text-2);
 }
 
 .sprite-preview-ratio {
   flex: 0 0 auto;
   padding: 1px 6px;
   border-radius: 8px;
-  background: #eef1dc;
-  color: #6b7550;
+  background: var(--sprite-surface-soft);
+  color: var(--sprite-text-2);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -910,7 +910,7 @@
   gap: 4px 8px;
   min-width: 0;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
 }
 
 .sprite-preview-viewbar-label {
@@ -923,16 +923,16 @@
   flex: 0 0 auto;
   font-size: 12px;
   padding: 2px 8px;
-  border: 1px solid #c8cf9d;
+  border: 1px solid var(--sprite-border-strong);
   border-radius: 4px;
-  background: #fff;
-  color: #3f4a2a;
+  background: var(--ui-surface);
+  color: var(--sprite-text-strong);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .sprite-preview-viewbar button:hover:not(:disabled) {
-  background: #f7f9ea;
+  background: var(--sprite-surface-soft);
 }
 
 .sprite-preview-viewbar button:disabled {
@@ -952,7 +952,7 @@
   width: 60px;
   box-sizing: border-box;
   padding: 2px 4px;
-  border: 1px solid #d9ddc0;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   font-size: 12px;
   text-align: center;
@@ -960,7 +960,7 @@
 
 .sprite-preview-zoom-unit {
   font-size: 12px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
 }
 
 /* 用法提示：宽度不够时单行省略（title 里有全文），不抢按钮的位置 */
@@ -968,7 +968,7 @@
   flex: 1 1 150px;
   min-width: 0;
   font-size: 11px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
 }
 
 /* 视口：多余空间留白，舞台在中间（舞台尺寸由 JS 按 16:9 算成 px） */
@@ -984,7 +984,7 @@
   box-sizing: border-box;
   overflow: hidden;
   border-radius: 8px;
-  background: #f2f4e9;
+  background: var(--sprite-surface-soft);
 }
 
 /* 舞台：固定 16:9（宽高由 fitStage 算出，量不到时退回 CSS 的 aspect-ratio） */
@@ -1027,7 +1027,7 @@
   padding: 8px;
   box-sizing: border-box;
   text-align: center;
-  color: #c9cfae;
+  color: var(--sprite-text-2);
   font-size: 13px;
 }
 
@@ -1069,7 +1069,7 @@
   padding: 0 4px;
   border-radius: 3px;
   background: rgba(255, 225, 77, 0.92);
-  color: #3a3510;
+  color: var(--sprite-text-strong);
   white-space: nowrap;
 }
 
@@ -1109,7 +1109,7 @@
   max-height: 34%;
   overflow-y: auto;
   font-size: 12px;
-  color: #7a8465;
+  color: var(--sprite-text-2);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1183,7 +1183,7 @@
        否则列表本体被挤成一条缝（宽了会换行更占地方，所以给得宽裕些） */
     max-height: 260px;
     border-right: none;
-    border-bottom: 1px solid #e3e6cc;
+    border-bottom: 1px solid var(--sprite-border);
     padding: 0 0 8px;
   }
 

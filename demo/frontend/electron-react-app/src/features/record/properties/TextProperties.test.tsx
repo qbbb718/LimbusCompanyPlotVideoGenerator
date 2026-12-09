@@ -201,3 +201,108 @@ describe("TextProperties 说话人下拉支持检索", () => {
     expect(screen.getByRole("option", { name: "缺字段角色" })).toBeTruthy();
   });
 });
+
+/* ==================== 结尾停留（帧）· 本条记录 ==================== */
+
+/**
+ * 「文本」页「显示速度」下面是「结尾停留（帧）」：
+ * - 它写的是**记录自己的** `stayFrames`（不是工程级设置），留空 = 跟随全局；
+ * - 留空时输入框显示的是"实际会用到的默认值"（工程级 / 后端 config），用占位符表达；
+ * - 越界值收敛到 0~300，清空 = 去掉覆盖值。
+ *
+ * 这里用"能回写状态"的父组件包一层：输入框的值、提示文案、"跟随全局"按钮的显隐
+ * 都依赖更新后的记录，用 jest.fn() 的话界面不会跟着变，测不出真实行为。
+ */
+const StatefulTextPanel: React.FC<{
+  initial: PlotRecord;
+  defaultStayFrames: number;
+}> = ({ initial, defaultStayFrames }) => {
+  const [record, setRecord] = React.useState<PlotRecord>(initial);
+  return (
+    <TextProperties
+      selectedRecord={record}
+      selectedRecordIndex={0}
+      updateRecord={(_index, updated) => setRecord(updated as PlotRecord)}
+      defaultStayFrames={defaultStayFrames}
+    />
+  );
+};
+
+describe("TextProperties → 结尾停留（帧）", () => {
+  const stayInput = () => screen.getByLabelText("结尾停留帧数") as HTMLInputElement;
+
+  const renderPanelWithDefault = async (
+    initial: PlotRecord,
+    defaultStayFrames: number,
+  ) => {
+    await act(async () => {
+      render(
+        <StatefulTextPanel
+          initial={initial}
+          defaultStayFrames={defaultStayFrames}
+        />,
+      );
+    });
+  };
+
+  it("没有单独设置时输入框为空，占位符显示全局默认帧数（后端 config 的值）", async () => {
+    await renderPanelWithDefault(makeRecord("台词"), 120);
+
+    expect(stayInput().value).toBe("");
+    expect(stayInput().placeholder).toBe("120");
+    expect(screen.getByText(/留空 = 跟随全局设置（120 帧）/)).toBeInTheDocument();
+  });
+
+  it("输入数字立即写回这条记录自己的 stayFrames，其它字段不动", async () => {
+    await renderPanelWithDefault(makeRecord("台词"), 75);
+
+    fireEvent.change(stayInput(), { target: { value: "150" } });
+
+    // 写回记录后输入框显示 150，提示改成"只对本条记录生效"
+    expect(stayInput().value).toBe("150");
+    expect(screen.getByText(/只对本条记录生效/)).toBeInTheDocument();
+    expect(screen.getByText(/多停 150 帧（全局是 75 帧）/)).toBeInTheDocument();
+    // 台词本身没被顺手改掉
+    expect(dialogueInput()).toHaveValue("台词");
+  });
+
+  it("越界值收敛到 0~300（与后端的合法范围一致）", async () => {
+    await renderPanelWithDefault(makeRecord("台词"), 75);
+
+    fireEvent.change(stayInput(), { target: { value: "9999" } });
+    // 输入过程中保留草稿，失焦后显示收敛后的值
+    fireEvent.blur(stayInput());
+    expect(stayInput().value).toBe("300");
+
+    fireEvent.change(stayInput(), { target: { value: "-20" } });
+    fireEvent.blur(stayInput());
+    expect(stayInput().value).toBe("0");
+  });
+
+  it("清空输入框 = 去掉本条记录的覆盖值（改回跟随全局）", async () => {
+    await renderPanelWithDefault(
+      { ...makeRecord("台词"), stayFrames: 150 },
+      75,
+    );
+
+    fireEvent.change(stayInput(), { target: { value: "" } });
+
+    expect(stayInput().value).toBe("");
+    expect(screen.getByText(/留空 = 跟随全局设置（75 帧）/)).toBeInTheDocument();
+  });
+
+  it("已有覆盖值时显示该值，并可一键改回跟随全局", async () => {
+    await renderPanelWithDefault(
+      { ...makeRecord("台词"), stayFrames: 150 },
+      75,
+    );
+
+    expect(stayInput().value).toBe("150");
+
+    fireEvent.click(screen.getByRole("button", { name: /跟随全局/ }));
+
+    expect(stayInput().value).toBe("");
+    // 按钮随之消失（已经跟随全局了）
+    expect(screen.queryByRole("button", { name: /跟随全局/ })).toBeNull();
+  });
+});

@@ -70,6 +70,11 @@ interface Window {
     }>;
     saveThumbnail: (fileName: string, data: Uint8Array) => Promise<string>;
     getAppVersion: () => Promise<string>;
+    /**
+     * 界面主题：把 system/light/dark 交给主进程，同步原生标题栏与窗口底色。
+     * 主进程只改 nativeTheme.themeSource，不持久化——偏好的真相是 localStorage 里的项目设置。
+     */
+    setUiTheme?: (mode: "system" | "light" | "dark") => void;
     getAppPath: () => Promise<string>;
     openResourceFolder: (resourceType: "characters" | "backgrounds" | "audios") => Promise<{ success: boolean; path?: string; error?: string }>;
     // 打开任意文件夹（视频导出成功弹窗使用，传入导出目录或视频文件路径）

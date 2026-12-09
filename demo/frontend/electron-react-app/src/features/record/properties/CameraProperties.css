@@ -1,78 +1,181 @@
 /*
  * 「摄像机」属性页签（剧情编辑 → 摄像机）。
  *
- * 面板宽度不固定（属性栏可拖动，最小 300px），所以所有行都用 flex + wrap：
- * 标签固定宽度，控件占剩余空间；放不下时整块换行，而不是把输入框挤成一条缝。
- * 配色与立绘 / 背景页签保持一致（#1890ff 主题蓝、#555 标签、#888 说明文字）。
+ * <h3>分块</h3>
+ * 控件按用途分成「取景 / 运镜 / 预设 / 拖动工具 / 构图辅助」五个 <section>：
+ * 每块是一张浅色卡片 + 左侧主题蓝竖条的标题，块间距（.camera-properties 的 gap）
+ * 比块内间距（.camera-section 的 gap）大，面板拖到最窄（300px）也能一眼分清模块。
+ *
+ * <h3>自适应</h3>
+ * 面板宽度不固定（属性栏可拖动，最小 300px），所以块内所有行都是 flex + wrap：
+ * 标签固定宽度、控件占剩余空间；放不下时整行换行，而不是把输入框挤成一条缝。
+ * 配色全部走主题变量（深色模式同一份代码）。
  */
 
 .camera-properties {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  /* 外层 .property-content 已经有 15px 内边距，这里再加一层会让面板显得很空 */
+  padding: 0;
+  min-width: 0;
+}
+
+/* ===== 标题 + 状态摘要 ===== */
+
+.camera-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   min-width: 0;
 }
 
 .camera-properties h4 {
   margin: 0;
   font-size: 15px;
-  color: #333;
+  color: var(--ui-text);
 }
 
-.camera-properties h5 {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #333;
-  padding-bottom: 4px;
-  border-bottom: 1px solid #eee;
-}
-
-/* ===== 状态摘要：静止 / 运镜 + 取景框读数 ===== */
-
+/* 静止 / 运镜 + 取景框读数：一枚小胶囊，不抢标题 */
 .camera-summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: #f5f5f5;
-  border: 1px solid #e8e8e8;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border-subtle);
 }
 
 /* 有运镜时给一点主题色，和"静止镜头"区分开（不用红/绿，避免看起来像状态告警） */
 .camera-summary.is-animated {
-  background: #f0f7ff;
-  border-color: #bae0ff;
+  background: var(--ui-accent-faint);
+  border-color: var(--ui-accent-border);
 }
 
 .camera-summary-state {
-  font-size: 13px;
-  font-weight: 600;
-  color: #333;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-text);
   white-space: nowrap;
 }
 
 .camera-summary-text {
-  font-size: 12px;
-  color: #666;
+  font-size: 11px;
+  color: var(--ui-text-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* ===== 说明文字 ===== */
+/* ===== 快捷键（折叠区，默认收起，不占面板高度） ===== */
 
-.camera-hint,
-.camera-section-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #888;
+.camera-shortcuts {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ui-text-4);
 }
 
+.camera-shortcuts > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 0;
+  color: var(--ui-text-3);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.camera-shortcuts > summary::-webkit-details-marker {
+  display: none;
+}
+
+.camera-shortcuts > summary::before {
+  content: "▸";
+  font-size: 9px;
+  line-height: 1;
+  color: var(--ui-text-4);
+}
+
+.camera-shortcuts[open] > summary::before {
+  content: "▾";
+}
+
+.camera-shortcuts > summary:hover {
+  color: var(--ui-accent-text);
+}
+
+.camera-shortcut-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-top: 6px;
+}
+
+.camera-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* 键位（拖动 / 滚轮 / Ctrl+滚轮…）画成小键帽，比纯文字好扫 */
+.camera-key {
+  padding: 0 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: 3px;
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+/* ===== 模块卡片 ===== */
+
+.camera-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  /* 比面板底色深一档：块与块之间不用加粗描边也能一眼分开 */
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+}
+
+.camera-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ui-text-2);
+}
+
+/* 标题前的主题蓝小竖条：一眼标出"这一块从这里开始" */
+.camera-section-title::before {
+  content: "";
+  flex: 0 0 3px;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--ui-accent);
+}
+
+/* ===== 说明文字 ===== */
+
 .camera-section-hint {
-  padding-left: 2px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ui-text-4);
 }
 
 /* ===== 行布局 ===== */
@@ -86,24 +189,25 @@
 }
 
 .camera-label {
-  flex: 0 0 42px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #555;
-  text-align: right;
+  flex: 0 0 38px;
+  font-size: 12px;
+  color: var(--ui-text-3);
   white-space: nowrap;
 }
 
 .camera-value {
-  font-size: 13px;
-  color: #333;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ui-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .camera-unit {
-  font-size: 12px;
-  color: #888;
+  font-size: 11px;
+  color: var(--ui-text-4);
   white-space: nowrap;
 }
 
@@ -116,11 +220,11 @@
 }
 
 .camera-segmented button {
-  padding: 3px 10px;
+  padding: 3px 9px;
   font-size: 12px;
-  color: #444;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-2);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
@@ -128,15 +232,15 @@
 }
 
 .camera-segmented button:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-  background: #e6f4ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
 }
 
 .camera-segmented button.active {
   color: #fff;
-  background: #1890ff;
-  border-color: #1890ff;
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
 }
 
 /* ===== 缩放：± 按钮 + 滑杆 ===== */
@@ -148,43 +252,45 @@
 }
 
 .camera-zoom button {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
-  color: #666;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-3);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .camera-zoom button:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-  background: #e6f4ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
 }
 
 .camera-zoom-value {
-  min-width: 48px;
+  min-width: 44px;
   text-align: center;
-  font-size: 13px;
-  color: #333;
+  font-size: 12px;
+  color: var(--ui-text);
   font-variant-numeric: tabular-nums;
 }
 
 .camera-slider {
   flex: 1;
-  min-width: 80px;
+  min-width: 60px;
 }
 
 .camera-slider input[type="range"] {
   width: 100%;
   margin: 0;
+  accent-color: var(--ui-accent-text);
+  cursor: pointer;
 }
 
 /* ===== 输入控件 ===== */
@@ -192,38 +298,37 @@
 .camera-select {
   padding: 3px 4px;
   font-size: 12px;
-  color: #333;
-  background: #fff;
-  border: 1px solid #ddd;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
 .camera-number {
   width: 76px;
   padding: 3px 6px;
-  font-size: 13px;
+  font-size: 12px;
   text-align: center;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
-/* ===== 动作按钮（播放 / 复位 / 适配 / 铺满背景） ===== */
+/* ===== 取景块里的动作按钮（复位 / 适配 / 铺满背景） ===== */
 
 .camera-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 6px;
   margin-top: 2px;
 }
 
 .camera-actions button {
-  flex: 1 1 auto;
-  min-width: 76px;
-  padding: 5px 10px;
+  min-width: 0;
+  padding: 5px 8px;
   font-size: 12px;
-  color: #444;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-2);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
@@ -231,39 +336,58 @@
 }
 
 .camera-actions button:hover:not(:disabled) {
-  color: #1890ff;
-  border-color: #1890ff;
-  background: #e6f4ff;
-}
-
-.camera-actions button.active {
-  color: #fff;
-  background: #1890ff;
-  border-color: #1890ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
 }
 
 .camera-actions button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 播放运镜：整块宽按钮，运镜块的"主操作" */
+.camera-play {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-accent-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-accent-border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.camera-play:hover:not(:disabled) {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.camera-play.active {
+  color: #fff;
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
+}
+
+.camera-play:disabled {
+  color: var(--ui-text-5);
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
   cursor: not-allowed;
 }
 
 /* ===== 预设：镜头层的动态效果（镜头摇动等） =====
  *
- * 结构是"分组 → 卡片 → 参数行"，全部 flex + wrap：
+ * 结构是"区块 → 分组 → 卡片 → 参数行"，全部 flex + wrap：
  * 预设变多、换成别的类型、参数行放不下时都只是往下排 / 换行，布局骨架不用动。
  */
-
-.camera-presets {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
 
 .camera-preset-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -277,23 +401,23 @@
 /* 分组小标题（只有预设填了 group 时才会出现） */
 .camera-preset-group-title {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ui-text-3);
 }
 
 .camera-preset-item {
-  padding: 8px 10px;
-  border: 1px solid #ddd;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--ui-surface);
   min-width: 0;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 /* 已启用：与「特效」页签里勾选后的视觉一致（同一个主题蓝） */
 .camera-preset-item.active {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
 }
 
@@ -304,16 +428,16 @@
   min-width: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--ui-text);
   cursor: pointer;
 }
 
 .camera-preset-head input[type="checkbox"] {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   margin: 0;
-  accent-color: #1890ff;
+  accent-color: var(--ui-accent-text);
   cursor: pointer;
 }
 
@@ -331,18 +455,18 @@
 }
 
 .camera-preset-desc {
-  margin: 6px 0 0 24px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #666;
+  margin: 5px 0 0 23px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ui-text-3);
 }
 
 /* 参数行：标签 + 数字框 + 单位，放不下时整组换行 */
 .camera-preset-params {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 8px 0 0 24px;
+  gap: 6px 12px;
+  margin: 8px 0 0 23px;
 }
 
 .camera-preset-param {
@@ -351,7 +475,7 @@
   gap: 6px;
   min-width: 0;
   font-size: 12px;
-  color: #555;
+  color: var(--ui-text-2);
 }
 
 .camera-preset-param-label {
@@ -359,29 +483,29 @@
 }
 
 .camera-preset-number {
-  width: 64px;
-  padding: 3px 6px;
-  font-size: 13px;
+  width: 60px;
+  padding: 3px 5px;
+  font-size: 12px;
   text-align: center;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
 .camera-preset-param-unit {
-  color: #888;
+  color: var(--ui-text-4);
   white-space: nowrap;
 }
 
 /* ===== 构图辅助：工程级开关（镜头自动跟随说话人） =====
- * 勾选框 + 选项名整块可点；说明文字沿用 .camera-section-hint（12px 灰字）。 */
+ * 勾选框 + 选项名整块可点；说明文字沿用 .camera-section-hint（11px 灰字）。 */
 
 .camera-follow-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  font-size: 13px;
-  color: #555;
+  font-size: 12px;
+  color: var(--ui-text-2);
   cursor: pointer;
   user-select: none;
 }
@@ -391,6 +515,5 @@
   height: 15px;
   margin: 0;
   cursor: pointer;
-  accent-color: #1890ff;
+  accent-color: var(--ui-accent-text);
 }
-

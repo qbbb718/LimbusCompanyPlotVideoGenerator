@@ -14,8 +14,8 @@
   flex-wrap: wrap;
   margin: 0 0 10px;
   padding: 5px 8px;
-  background: #fafafa;
-  border: 1px solid #e8e8e8;
+  background: var(--ui-surface-alt);
+  border: 1px solid var(--ui-border-subtle);
   border-radius: 6px;
   flex: 0 0 auto;
 }
@@ -25,7 +25,7 @@
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #333;
+  color: var(--ui-text);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -44,14 +44,14 @@
 
 .batch-count {
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   white-space: nowrap;
 }
 
 /* 「点卡片定位预览 / 勾选批量删除」的说明：字号小、颜色淡，不抢控件 */
 .batch-hint {
   font-size: 11px;
-  color: #999;
+  color: var(--ui-text-5);
 }
 
 /* 批量删除：危险操作用红色，且只在选中了素材时出现 */
@@ -60,7 +60,7 @@
   padding: 3px 10px;
   font-size: 12px;
   color: #fff;
-  background: #ff4d4f;
+  background: var(--ui-danger);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -68,21 +68,21 @@
 }
 
 .batch-delete-btn:hover {
-  background: #ff7875;
+  background: var(--ui-danger-hover);
 }
 
 .batch-clear-btn {
   padding: 3px 8px;
   font-size: 12px;
-  color: #333;
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .batch-clear-btn:hover {
-  background: #e8e8e8;
+  background: var(--ui-surface-strong);
 }
 
 /* ===== 卡片上的勾选框（批量选择） ===== */
@@ -98,7 +98,7 @@
   height: 16px;
   margin: 0;
   cursor: pointer;
-  accent-color: #1890ff;
+  accent-color: var(--ui-accent-text);
 }
 
 /*
@@ -118,7 +118,7 @@
 .temp-image-item.visual-card-batch-selected,
 .backgrounds-list .background-item.visual-card-batch-selected,
 .audio-properties .audio-item.visual-card-batch-selected {
-  background: #f0f8ff;
+  background: var(--ui-accent-faint);
 }
 
 /*

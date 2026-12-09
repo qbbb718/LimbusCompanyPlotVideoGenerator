@@ -26,9 +26,9 @@
   gap: 10px;
   padding: 10px 12px;
   margin-bottom: 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
-  background-color: #fafafa;
+  background-color: var(--ui-surface-alt);
   min-width: 0;
 }
 
@@ -49,7 +49,7 @@
 
 .resource-topbar-hint {
   font-size: 12px;
-  color: #888;
+  color: var(--ui-text-4);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -65,20 +65,20 @@
   padding: 8px 14px;
   border: none;
   border-radius: 4px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: #fff;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .resource-topbar-actions button:hover:not(:disabled) {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 /* 导入/导出进行中：按钮置灰，避免重复点击打出多个资源包 */
 .resource-topbar-actions button:disabled,
 .resource-actions button:disabled {
-  background-color: #bfbfbf;
+  background-color: var(--ui-border-strong);
   cursor: not-allowed;
 }
 
@@ -87,7 +87,7 @@
   /* 子页面变多 / 窗口变窄时换行，而不是把后面的页签顶出可视区 */
   flex-wrap: wrap;
   row-gap: 4px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--ui-border);
   margin-bottom: 15px;
 }
 
@@ -101,8 +101,8 @@
 }
 
 .resource-tabs button.active {
-  border-bottom-color: #1890ff;
-  color: #1890ff;
+  border-bottom-color: var(--ui-accent);
+  color: var(--ui-accent-text);
 }
 
 .resource-content {
@@ -133,13 +133,13 @@
   flex: 1;
   min-width: 160px;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
 .resource-actions button {
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -147,7 +147,7 @@
 }
 
 .resource-actions button:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 /*
@@ -173,27 +173,27 @@
 
 .resource-batch-status--busy {
   align-items: center;
-  background: #f0f6ff;
-  border-color: #cfe3ff;
-  color: #1d4ed8;
+  background: var(--ui-accent-faint);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-accent-text);
 }
 
 .resource-batch-status--success {
-  background: #f0fbf1;
-  border-color: #cfe9d3;
-  color: #1f7a33;
+  background: var(--ui-success-soft);
+  border-color: var(--ui-success-border);
+  color: var(--ui-success-text);
 }
 
 .resource-batch-status--info {
-  background: #fffbe6;
-  border-color: #ffe58f;
-  color: #874d00;
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning-text);
 }
 
 .resource-batch-status--error {
-  background: #fff2f0;
-  border-color: #ffccc7;
-  color: #a8071a;
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger-text);
 }
 
 .resource-batch-text {
@@ -239,7 +239,7 @@
 }
 
 .character-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
@@ -256,7 +256,7 @@
 }
 
 .character-card.selected {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
@@ -266,7 +266,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -278,7 +278,7 @@
 }
 
 .avatar-placeholder {
-  color: #999;
+  color: var(--ui-text-5);
   font-style: italic;
 }
 
@@ -299,7 +299,7 @@
 .character-info p {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 /*
@@ -317,11 +317,11 @@
 
 .character-card-tags-more {
   font-size: 11px;
-  color: #999;
+  color: var(--ui-text-5);
 }
 
 .character-details {
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--ui-border);
   padding-top: 20px;
 }
 
@@ -344,7 +344,7 @@
 
 .form-group input {
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
@@ -360,7 +360,7 @@
 }
 
 .portrait-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -370,11 +370,11 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 .thumbnail-placeholder {
-  color: #999;
+  color: var(--ui-text-5);
   font-style: italic;
 }
 
@@ -389,7 +389,7 @@
 .portrait-info p {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 /* 背景相关样式 */
@@ -400,7 +400,7 @@
 }
 
 .background-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -410,7 +410,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 .background-preview-large {
@@ -421,12 +421,12 @@
 .background-preview-large img {
   max-width: 100%;
   max-height: 300px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
 .preview-placeholder {
-  color: #999;
+  color: var(--ui-text-5);
   font-style: italic;
 }
 
@@ -441,7 +441,7 @@
 .background-info p {
   margin: 0;
   font-size: 14px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 /* 音频相关样式 */
@@ -453,7 +453,7 @@
 
 .audio-item {
   display: flex;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -470,19 +470,19 @@
 .audio-info p {
   margin: 0 0 5px;
   font-size: 14px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 .audio-controls {
   display: flex;
   align-items: center;
   padding: 0 15px;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 .audio-controls button {
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -490,7 +490,7 @@
 }
 
 .audio-controls button:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .loading {
@@ -510,7 +510,7 @@
 }
 
 .tag {
-  background-color: #f0f0f0;
+  background-color: var(--ui-surface-muted);
   border-radius: 4px;
   padding: 3px 8px;
   font-size: 12px;
@@ -532,7 +532,7 @@
 
 .tag-input {
   padding: 5px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   margin-right: 5px;
 }
@@ -543,13 +543,13 @@
 }
 
 .drop-zone {
-  border: 2px dashed #1890ff;
+  border: 2px dashed var(--ui-accent);
   background-color: rgba(24, 144, 255, 0.1);
 }
 
 /* 编辑表单样式 */
 .edit-form {
-  background-color: #f9f9f9;
+  background-color: var(--ui-surface-alt);
   padding: 15px;
   border-radius: 4px;
   margin-top: 15px;
@@ -570,17 +570,17 @@
 }
 
 .btn-primary {
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
 }
 
 .btn-secondary {
-  background-color: #f0f0f0;
-  color: #333;
+  background-color: var(--ui-surface-muted);
+  color: var(--ui-text);
 }
 
 .btn-danger {
-  background-color: #ff4d4f;
+  background-color: var(--ui-danger);
   color: white;
 }
 
@@ -600,7 +600,7 @@
 .file-upload-label {
   display: inline-block;
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border-radius: 4px;
 }
@@ -617,7 +617,7 @@
 
 .portrait-preview img {
   max-width: 100%;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
 }
 
 .portrait-settings {
@@ -632,7 +632,7 @@
   width: 100px;
   height: 100px;
   overflow: hidden;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   margin-top: 10px;
 }
 
@@ -662,8 +662,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f9f9f9;
-  border-right: 1px solid #eee;
+  background-color: var(--ui-surface-alt);
+  border-right: 1px solid var(--ui-border-subtle);
   cursor: default;
 }
 
@@ -696,7 +696,7 @@
 }
 
 .background-card.selected {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
@@ -707,8 +707,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f9f9f9;
-  border-right: 1px solid #eee;
+  background-color: var(--ui-surface-alt);
+  border-right: 1px solid var(--ui-border-subtle);
 }
 
 .audio-item-checkbox input[type="checkbox"] {
@@ -754,11 +754,11 @@
 }
 
 .card-action-btn.card-delete-btn {
-  background: #ef4444;
+  background: var(--ui-danger);
 }
 
 .card-action-btn.card-delete-btn:hover {
-  background: #cc3a3a;
+  background: var(--ui-danger-hover);
 }
 
 /* ===== 窄窗口：外壳的内边距收一点 =====

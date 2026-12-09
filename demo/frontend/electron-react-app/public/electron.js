@@ -5,6 +5,7 @@ const {
   shell,
   ipcMain,
   dialog,
+  nativeTheme,
   Notification,
 } = require("electron");
 const path = require("path");
@@ -1019,6 +1020,24 @@ updateService.init({
 // 处理来自渲染进程的消息
 ipcMain.handle("get-app-version", () => {
   return app.getVersion();
+});
+
+// ---- 界面深色模式：把渲染进程的选择同步给原生窗口 ----
+// 标题栏和窗口边框是系统画的，只改网页 CSS 的话标题栏还是白的，非常割裂。
+// themeSource 也会影响 Chromium 的 prefers-color-scheme（mode=system 时跟随系统）。
+// 渲染进程在挂载时和每次切换时都会调用一次，失败不应影响界面，所以这里不抛异常。
+ipcMain.on("ui:set-theme", (event, mode) => {
+  const next = mode === "light" || mode === "dark" ? mode : "system";
+  try {
+    nativeTheme.themeSource = next;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      // 与 uiTheme.css 的 --ui-bg 对齐：改窗口底色，避免重开窗口/调整大小时闪一下浅色
+      const resolved = nativeTheme.shouldUseDarkColors ? "#141619" : "#f5f5f5";
+      mainWindow.setBackgroundColor(resolved);
+    }
+  } catch (error) {
+    log.warn("[主题] 同步原生窗口主题失败:", error.message);
+  }
 });
 
 // 屏幕取色：剧情编辑-文本-自由文字的"文字颜色"，以及角色编辑里的"名片文字颜色/背景颜色"

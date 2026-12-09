@@ -8,6 +8,7 @@ import {
 import BasicInfoSection from "./sections/BasicInfoSection";
 import AudioSection from "./sections/AudioSection";
 import OutputSection from "./sections/OutputSection";
+import AppearanceSection from "./sections/AppearanceSection";
 import StorageLocationSection from "./sections/StorageLocationSection";
 import AssetMaintenanceSection from "./sections/AssetMaintenanceSection";
 import LogExportSection from "./sections/LogExportSection";
@@ -98,6 +99,9 @@ const Settings: React.FC<SettingsProps> = ({
         projectSettings={projectSettings}
         handleChange={handleChange}
       />
+
+      {/* 界面深色模式：偏好写在 projectSettings.theme 里，点一下即时生效并自动保存 */}
+      <AppearanceSection />
 
       <StorageLocationSection />
 

@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 获取应用版本
   getAppVersion: () => ipcRenderer.invoke("get-app-version"),
 
+  // ---- 界面深色模式 ----
+  // 只传偏好（system/light/dark），由主进程换算成 nativeTheme.themeSource：
+  // 标题栏、窗口边框、原生菜单会一起变色；渲染进程的界面由 uiTheme.css 负责。
+  setUiTheme: (mode) => ipcRenderer.send("ui:set-theme", mode),
+
   // 菜单事件监听
   onMenuNewProject: (callback) => ipcRenderer.on("menu-new-project", callback),
   onMenuOpenProject: (callback) =>

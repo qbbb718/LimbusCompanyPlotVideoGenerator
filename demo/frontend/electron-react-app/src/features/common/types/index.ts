@@ -414,6 +414,15 @@ export interface Record {
   durationFrames: number;
   dialogue: Dialogue;
   /**
+   * 本条记录的「结尾停留帧数」（可不填）。
+   *
+   * <p>语义：语音与动画都播完之后，这条记录还要再多停多少帧（30fps，75 帧 = 2.5 秒）。
+   * 不填 = 没有单独设置，跟随「全局设置 → 结尾停留时长」；两者都没有时后端用 config 里的
+   * 默认值（`ProjectConfig.DEFAULT_STAY_FRAMES`）。生效规则见
+   * `RecordDurationCalculator.effectiveStayFrames`（后端）与 `effectiveStayFrames()`（前端）。
+   */
+  stayFrames?: number;
+  /**
    * 背景视觉元素列表，**数组顺序就是层级**：首项在画面最前（「背景」列表最上 = 画面最前），
    * 末项在最底层。与 `chars` / `tempImages` 是同一套约定（后端渲染时倒序遍历：末尾先画、首项后画），
    * 所以「上移 / 下移」就是交换相邻两项，保存 / 加载、预览、播放、导出都直接用这个顺序。
@@ -475,6 +484,13 @@ export interface ProjectSettings {
   name: string;
   storyType: string;
   outputPath: string;
+  /**
+   * 界面主题偏好：`system`（跟随系统）/ `light` / `dark`。
+   *
+   * <p>只影响软件界面，不影响成片画面；存在 localStorage 里随其它设置一起保存。
+   * 旧数据里的 `"default"`、空值一律按 `system` 处理（见 `theme/uiTheme.ts` 的
+   * `normalizeUiThemeMode`），所以这里用宽一点的 string 类型，不强制收紧历史值。
+   */
   theme: string;
   videoWidth: number;
   videoHeight: number;
@@ -537,7 +553,7 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   name: "新项目",
   storyType: "STORY",
   outputPath: "",
-  theme: "default",
+  theme: "system",
   videoWidth: 1920,
   videoHeight: 1080,
   bgmVolume: 0.7,
@@ -545,8 +561,10 @@ export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
   sfxVolume: 0.7,
   // 与后端 ProjectConfig.DEFAULT_DIALOGUE_SPEED 一致（3 = 标准速度）
   textSpeed: 3,
-  // 与后端 ProjectConfig.DEFAULT_STAY_FRAMES 一致（75 帧 = 2.5 秒 @30fps）
-  stayFrames: 75,
+  // 结尾停留帧数**不写默认值**：默认值由后端 config 说了算
+  // （`project.defaultStayFrames`，经 `GET /api/config/defaults` 读进来，默认 75 帧）。
+  // 这里写死一个数的话，"改了后端默认值"永远不会生效 —— 前端这份会先把请求填满。
+  stayFrames: undefined,
   // 镜头自动跟随说话人：缺省关（开着会改变用户已有的镜头构图，必须是显式选择）
   cameraFollowSpeaker: false,
   bgmGain: 1.0,

@@ -49,6 +49,13 @@ import { isEmotionAnimUsable } from "./animation/animationTypes";
 import { isSampleVisible, posterSample, sampleSequence, spriteRect } from "./animation/sequenceTiming";
 import { preloadClipFrames } from "./animation/framePreloader";
 import { dialogueTextSummary } from "./utils";
+import PreviewDialogueText from "./preview/PreviewDialogueText";
+import PreviewDurationBar from "./preview/PreviewDurationBar";
+import { textFrameCount } from "./preview/dialogueText";
+import type { RecordDurationBreakdown } from "./preview/useRecordDuration";
+import { buildPreviewAudioTracks, normalizeAudioMix } from "./preview/recordAudio";
+import type { PreviewAudioMix } from "./preview/recordAudio";
+import { usePreviewAudio } from "./preview/usePreviewAudio";
 
 interface RecordPreviewProps {
   selectedRecord: Record;
@@ -122,6 +129,22 @@ interface RecordPreviewProps {
    */
   durationFrames?: number | null;
   /**
+   * 时长的**分项**（后端 `POST /api/records/duration` 出参里的那几项）。
+   *
+   * <p>与 `durationFrames` 来自同一次请求（由 RecordEditor 统一持有）：时长条用它解释
+   * "这条为什么这么长"，并在进度轨上画出「台词打完」的刻度。
+   * 不传时只有总帧数——时长条退回"本地近似"的说明。
+   */
+  durationBreakdown?: RecordDurationBreakdown | null;
+  /**
+   * 预览声音的音量（BGM / 语音 / 音效 的用户音量与类型增益）。
+   *
+   * <p>由 RecordEditor 从工程设置（「全局设置」里的三个音量 + 设置页的增益）传下来；
+   * 不传时用前端默认值（与 `DEFAULT_PROJECT_SETTINGS` 一致）。
+   * 音量只影响预览的听感，**不改记录、不入库**；成片的混音在导出时由后端做。
+   */
+  audioMix?: PreviewAudioMix | null;
+  /**
    * 外部请求把预览跳到某一帧（关键帧时间轴点击时用）。
    *
    * <p>用 `{frame, token}` 而不是单个数字：用户可能连着点同一帧两次，
@@ -183,6 +206,8 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
   viewMode = "effect",
   cameraEditor,
   durationFrames,
+  durationBreakdown = null,
+  audioMix: audioMixProp = null,
   seekRequest,
   onFrameChange,
 }) => {
@@ -250,19 +275,42 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
   }, [selectedRecord]);
 
   /**
-   * 本地近似：只有镜头会动时按运镜时长，动画更晚结束就按动画。
+   * 台词打字要花多少帧（= 后端时长公式里的"文字"项）。
+   *
+   * <p>播放时台词层按这一套规则逐帧露字（见 `preview/dialogueText.ts`），所以
+   * "只有台词、没有别的动画"的记录**也**是能看出变化的：播放按钮不该再说它没得播。
+   * 只有 1 帧（单字 / 极快档）时不值得为此开一个播放头。
+   */
+  const typedFrames = textFrameCount(
+    selectedRecord.dialogue?.text,
+    selectedRecord.dialogue?.speed,
+  );
+
+  /**
+   * 本地近似：镜头会动按运镜时长，动画 / 台词更晚结束就按它们。
    *
    * <p>后端准数由上层（RecordEditor 里的 `useRecordDuration`）传进来：那份数据还要给
    * 关键帧时间轴用（长度 = max(语音, 文字)），只请求一次比每处各发一次划算。
+   *
+   * <p>**台词必须算进来**：少了它，后端没起（拿不到准数）时长台词记录只按运镜默认的 24 帧播，
+   * 后半句永远打不出来——看起来就是"播放坏了"。
    */
-  const approximateFrames = Math.max(playFrames, animEndFrame, 1);
+  const approximateFrames = Math.max(playFrames, animEndFrame, typedFrames, 1);
 
   /**
-   * 一个播放头同时驱动镜头与立绘动画。
+   * 总帧数是不是后端准数（false = 还在用上面的本地近似）。
    *
-   * <p>刻意不拆成两个 rAF 循环：拆开就会出现"镜头已经停了、立绘还在抖"的错位，
-   * 而且播放/停止要按两次。总帧数优先用后端的准数（与成片等长），
-   * 拿不到时用运镜时长与动画结束帧的较大者（S3 收尾②）。
+   * <p>时长条据此显示 `≈`：近似值只算运镜 / 动画结束帧 / 台词打字，不含音频与结尾停留，
+   * 不标注一下会被当成成片时长。
+   */
+  const durationIsExact = typeof durationFrames === "number" && durationFrames > 0;
+
+  /**
+   * 一个播放头同时驱动镜头、立绘动画与台词打字。
+   *
+   * <p>刻意不拆成多个 rAF 循环：拆开就会出现"镜头已经停了、立绘还在抖"的错位，
+   * 而且播放/停止要按好几次。总帧数优先用后端的准数（与成片等长），
+   * 拿不到时用运镜时长 / 动画结束帧 / 台词帧数的较大者（S3 收尾②）。
    */
   const playback = useTimelinePlayback(durationFrames ?? approximateFrames);
 
@@ -282,6 +330,66 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
   useEffect(() => {
     onFrameChange?.(playback.frame);
   }, [playback.frame, onFrameChange]);
+
+  /* ===================== 声音（BGM / 语音 / 音效） ===================== */
+
+  /**
+   * 这条记录播放时该响的声音（含从前面记录继承来的 BGM）。
+   *
+   * <p>只算"放什么"，怎么放（URL / 音量 / 静音）在 `usePreviewAudio` 里：
+   * 规则与后端 `AudioTimelineBuilder` 一致，见 `preview/recordAudio.ts`。
+   */
+  const audioTracks = useMemo(
+    () => buildPreviewAudioTracks(selectedRecord, records, selectedRecordIndex),
+    [selectedRecord, records, selectedRecordIndex],
+  );
+
+  /**
+   * 预览声音的音量（工程设置，归一化成 6 个合法数字）。
+   *
+   * <p>依赖写 6 个数字而不是对象：调用方可能每次渲染都传一个新对象，
+   * 直接依赖对象会让下面"实时改音量"的 effect 每帧都跑。
+   */
+  const audioMix = useMemo(
+    () => normalizeAudioMix(audioMixProp),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      audioMixProp?.bgmVolume,
+      audioMixProp?.voiceVolume,
+      audioMixProp?.sfxVolume,
+      audioMixProp?.bgmGain,
+      audioMixProp?.voiceGain,
+      audioMixProp?.sfxGain,
+    ],
+  );
+
+  /** 预览声音播放器（媒体元素生命周期 + 静音开关） */
+  const previewAudio = usePreviewAudio();
+  // 解构出稳定引用：两个 effect 只依赖这几个函数，不依赖每次渲染都新建的 controller 对象
+  const playPreviewAudio = previewAudio.play;
+  const stopPreviewAudio = previewAudio.stop;
+  const setPreviewAudioMix = previewAudio.setMix;
+
+  // 播 / 停只跟着"真的在播"翻转。播放中改音量 / 改音频指令**不该**重启声音，
+  // 所以最新的声音清单与音量走 ref，不进依赖数组。
+  const audioTracksRef = useRef(audioTracks);
+  audioTracksRef.current = audioTracks;
+  const audioMixRef = useRef(audioMix);
+  audioMixRef.current = audioMix;
+
+  useEffect(() => {
+    if (playback.advancing) {
+      playPreviewAudio(audioTracksRef.current, audioMixRef.current);
+      return;
+    }
+    // 停止 / 跳帧 / 播完 / 切记录 / 卸载：画面停了声音也停，不留残响
+    stopPreviewAudio();
+  }, [playback.advancing, playPreviewAudio, stopPreviewAudio]);
+
+  // 音量滑杆 / 增益改动：实时作用到正在响的声音上（不重播、不打断）
+  useEffect(() => {
+    setPreviewAudioMix(audioMix);
+  }, [audioMix, setPreviewAudioMix]);
 
   /**
    * 镜头摇动（预设）的参数：叠到世界层相机上，也决定"这条记录能不能播"。
@@ -312,7 +420,12 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
   );
 
   /**
-   * 有没有"能播动"的东西：镜头会动、有立绘/图片动画，或者开了镜头摇动。
+   * 有没有"能播动"的东西：镜头会动、有立绘/图片动画、开了镜头摇动、台词会打字，
+   * 或者这条记录有声音（含从前面记录继承来的 BGM）。
+   *（台词帧数在上面算本地近似时已经算过了，这里直接复用。）
+   *
+   * <p>"有声音"也算可播：以前点 ▶ 只有画面，现在会真的放 BGM / 语音，安静地听着走完
+   * 这条记录也是合理的预览。
    *
    * <p>动画侧**不能**用 `animEndFrame > 0` 判断：无限循环的 clip（最常见的"弹跳·循环"）
    * 按设计不参与时长计算，`durationEndFrameOf` 返回 null，`animEndFrame` 一直是 0——
@@ -328,24 +441,32 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
     ];
     return anims.some((anim) => isAnimated(anim));
   }, [selectedRecord]);
-  const hasPlayableAnimation =
-    isAnimatedCamera(selectedRecord.camera) || hasSpriteAnimation || Boolean(shakeConfig);
+  const hasPlayableContent =
+    isAnimatedCamera(selectedRecord.camera) ||
+    hasSpriteAnimation ||
+    Boolean(shakeConfig) ||
+    typedFrames > 1 ||
+    audioTracks.length > 0;
   /**
    * 播放按钮此刻算不算"可用"（视觉 + `aria-disabled` + title）。
    *
    * <p>**播放中永远算可用**：停止是唯一出口，不能因为这一行现在算不出可播内容
    * （切换行 / 编辑中把动画删掉…）就把停止按钮画成禁用态，否则又会出现"停不下来"。
    */
-  const playToggleUsable = hasPlayableAnimation || playback.playing;
+  const playToggleUsable = hasPlayableContent || playback.playing;
 
   /**
-   * 世界视图里点了「▶ 播放」：临时切到**成片预览**（用同一个播放头播镜头 + 立绘动画），
-   * 停止（或播完）后自动回到世界视图。
+   * 世界视图里点了「▶ 播放」/ 拖了时长条：临时切到**成片预览**（同一个播放头播镜头 +
+   * 立绘动画 + 台词打字），停止（或播完）后自动回到世界视图。
    *
    * <p>为什么要它：在「摄像机」页签构图时，想直接确认"这条记录成片是什么样"，
-   * 不用先切到别的页签再点播放。世界视图本身只画取景框，看不到摇动与立绘动画。
+   * 不用先切到别的页签再点播放。世界视图本身只画取景框，看不到摇动、动画与台词。
+   *
+   * <p>`play` / `seek` 分开记：跳帧后停在最后一帧是"看末帧"的正常操作，
+   * 不该被"播完自动回世界视图"的逻辑立刻踢回去，所以只有 `play` 会触发自动收尾。
    */
-  const [previewingFromCamera, setPreviewingFromCamera] = useState(false);
+  const [cameraPreviewMode, setCameraPreviewMode] = useState<"play" | "seek" | null>(null);
+  const previewingFromCamera = cameraPreviewMode !== null;
   /** 只剩下世界视图时（没在预览成片）才画世界视图 */
   const showWorldView = showCamera && !previewingFromCamera;
 
@@ -367,7 +488,7 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
   const stopTimelinePlayback = playback.stop;
   const stopPlayback = useCallback(() => {
     stopTimelinePlayback();
-    setPreviewingFromCamera(false);
+    setCameraPreviewMode(null);
   }, [stopTimelinePlayback]);
 
   /**
@@ -383,19 +504,40 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
       stopPlayback();
       return;
     }
-    if (!hasPlayableAnimation) {
+    if (!hasPlayableContent) {
       setPlayHint(
-        "没有镜头动画、预设或立绘动画，播放不会有变化。可在「立绘」「临时素材」加动画，或在「摄像机」设一个运镜 / 摇动。",
+        "这条记录没有镜头动画、立绘动画、镜头摇动，也没有声音，台词也不会打字。" +
+          "可在「立绘」「临时素材」加动画、在「音效」加 BGM / 语音、在「摄像机」设一个运镜 / 摇动，或先在「文本」里写一句台词。",
       );
       return;
     }
     setPlayHint(null);
     if (showCamera) {
       cameraEditor?.stop();
-      setPreviewingFromCamera(true);
+      setCameraPreviewMode("play");
     }
     playback.play();
   };
+
+  /**
+   * @function 跳帧（时长条拖动）
+   *
+   * <p>视图规则与「▶ 播放」一样：在世界视图里跳帧也先临时切到**成片预览**——
+   * 世界视图只画取景框，台词与动画都看不到，停在那里等于什么都没发生。
+   * 区别是跳帧**不会**因为停在最后一帧被自动踢回世界视图（见 `cameraPreviewMode`）。
+   */
+  const handleSeekFrame = useCallback(
+    (frame: number) => {
+      if (showCamera) {
+        cameraEditor?.stop();
+        setCameraPreviewMode("seek");
+      }
+      playback.seek(frame);
+    },
+    // playback.seek 是 useCallback 稳定引用，playback 对象本身每帧都是新的
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showCamera, cameraEditor],
+  );
 
   /**
    * 上一轮渲染时的那一行（下标 + uuid）。
@@ -440,24 +582,29 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
     stopPlayback();
   }, [selectedRecordIndex, selectedRecord.uuid, playback.playing, stopPlayback]);
 
-  /** 播完（停在最后一帧）或播放被停掉时，从"成片预览"回到世界视图 */
+  /**
+   * 从世界视图点播放后：播完（停在最后一帧）或播放被停掉时，回到世界视图。
+   *
+   * <p>只看 `cameraPreviewMode === "play"`：跳帧（seek）也借用成片预览，但它是"停在某一帧看"，
+   * 停在末帧也是正常操作，不能被这里的自动收尾踢回去。
+   */
   useEffect(() => {
-    if (!previewingFromCamera) return;
+    if (cameraPreviewMode !== "play") return;
     if (playback.frame === null) {
-      setPreviewingFromCamera(false);
+      setCameraPreviewMode(null);
       return;
     }
     if (playback.frame >= playback.totalFrames - 1) {
       playback.stop();
-      setPreviewingFromCamera(false);
+      setCameraPreviewMode(null);
     }
     // playback.stop 每次渲染都是同一个引用（useCallback），这里只需要跟着帧号走
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewingFromCamera, playback.frame, playback.totalFrames]);
+  }, [cameraPreviewMode, playback.frame, playback.totalFrames]);
 
   /** 离开「摄像机」页签：退掉"成片预览"状态，回来时直接是世界视图 */
   useEffect(() => {
-    if (!showCamera) setPreviewingFromCamera(false);
+    if (!showCamera) setCameraPreviewMode(null);
   }, [showCamera]);
 
   /** 动画求值用的帧号：不播时按第 0 帧（与后端预览图渲的是同一帧，画面才对得上） */
@@ -985,12 +1132,31 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
           title={
             playToggleUsable
               ? showCamera
-                ? `播放一遍成片效果（共 ${playback.totalFrames} 帧）；停止后回到世界视图`
-                : `播放一遍这条记录（共 ${playback.totalFrames} 帧；镜头 + 立绘/图片动画，DOM 近似；台词不参与动画）`
-              : "这条记录没有可动的镜头或立绘：点一下会告诉你为什么"
+                ? `播放一遍成片效果（共 ${playback.totalFrames} 帧，含声音）；停止后回到世界视图`
+                : `播放一遍这条记录（共 ${playback.totalFrames} 帧；镜头 + 立绘/图片动画 + 台词打字 + 声音，DOM 近似）`
+              : "这条记录没有可动的镜头、立绘、声音或台词：点一下会告诉你为什么"
           }
         >
           {playback.playing ? "⏹ 停止" : "▶ 播放"}
+        </button>
+        {/*
+          预览声音开关：只影响这一次预览的听感（不改记录、不影响成片音量）。
+          播放中切换也生效——只改媒体元素音量，不重播。
+        */}
+        <button
+          type="button"
+          className={`preview-audio-toggle${previewAudio.muted ? " is-muted" : ""}`.trim()}
+          onClick={() => previewAudio.setMuted(!previewAudio.muted)}
+          // 开关型按钮：名字固定，按下的状态表示"当前静音"
+          aria-label="静音预览声音"
+          aria-pressed={previewAudio.muted}
+          title={
+            previewAudio.muted
+              ? "预览声音已关闭（点一下打开；不影响成片音量）"
+              : "预览声音：开（点一下静音；不影响成片音量）"
+          }
+        >
+          {previewAudio.muted ? "🔇" : "🔊"}
         </button>
         {/* 临时世界视图的出口：定位完就回成片，不必去切页签 */}
         {revealedInWorld && viewMode !== "camera" && (
@@ -1066,6 +1232,21 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
                 frame={frameSize}
                 clipRect={sceneBoxRect}
                 tone={tCorpOn}
+              />
+            )}
+
+            {/*
+              台词层：播放 / 跳帧时栅格图被隐藏，台词由 DOM 逐帧重画（打字机）。
+              也覆盖"拖动元素"这一路——那时栅格图同样隐藏，不画台词的话整段文字会凭空消失，
+              所以 `frame === null` 时画整段（代表帧，与栅格图里的一致）。
+            */}
+            {(playback.frame !== null || isDragging) && (
+              <PreviewDialogueText
+                dialogue={selectedRecord.dialogue}
+                frame={playback.frame}
+                videoWidth={videoWidth || 1920}
+                videoHeight={videoHeight || 1080}
+                stageWidth={stage.width}
               />
             )}
 
@@ -1160,6 +1341,20 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
           )
         )}
       </div>
+      {/*
+        时长条：这一条记录在成片里有多长（后端 max(文字, 音频, 动画) + 结尾停留），
+        以及播放头现在到哪了。拖动 = 停在那一帧（世界视图里会先切到成片预览）。
+      */}
+      <PreviewDurationBar
+        totalFrames={playback.totalFrames}
+        frame={playback.frame}
+        breakdown={durationBreakdown}
+        exact={durationIsExact}
+        frameRate={durationBreakdown?.frameRate}
+        onSeek={handleSeekFrame}
+        // 高亮只在"真的在播"时亮：跳帧停在某一帧时不算在播
+        playing={playback.advancing}
+      />
       <div className="preview-timeline">
         <div className="timeline-track">
           {records.map((record, index) => (

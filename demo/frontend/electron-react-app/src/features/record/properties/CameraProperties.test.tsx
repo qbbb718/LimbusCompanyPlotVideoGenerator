@@ -393,7 +393,7 @@ describe("摄像机页签 → 构图辅助（镜头自动跟随说话人）", ()
     setupPanel();
 
     // 提示简化为一行，但必须点明两件事：作用于整个工程、手动调整优先
-    expect(screen.getByText(/工程全局选项：移动说话人立绘/)).toBeTruthy();
+    expect(screen.getByText(/工程全局选项/)).toBeTruthy();
     expect(screen.getByText(/手动调整优先/)).toBeTruthy();
   });
 });

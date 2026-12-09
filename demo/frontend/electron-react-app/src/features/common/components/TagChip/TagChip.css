@@ -16,8 +16,8 @@
   font-size: 13px;
   line-height: 1.6;
   /* 颜色由内联样式给，这里只兜底：既没背景也没文字色时至少能看清 */
-  background-color: #eee;
-  color: #333;
+  background-color: var(--ui-surface-strong);
+  color: var(--ui-text);
 }
 
 .tag-chip-label {

@@ -30,6 +30,15 @@ export const UI_IMAGE_URLS = {
 } as const;
 
 /**
+ * 台词字体地址：{@code {assets}/fonts/ChineseFont.ttf}（= 后端 FontLoader 加载的同一份字体）。
+ *
+ * <p>播放时台词由 DOM 逐帧重画（见 `PreviewDialogueText`），字体必须与成片一致，
+ * 否则打字机在预览里与导出的字宽/换行都不一样。字体由 `useDialogueFont` 用 CSS Font Loading
+ * API 显式加载，**不写进 CSS 的 @font-face**：这份字体有 23MB，只在实际要画台词时才拉。
+ */
+export const DIALOGUE_FONT_URL = ApiService.getFontAssetUrl("ChineseFont.ttf");
+
+/**
  * 收集一条记录里所有「世界场景」图层的原图地址。
  *
  * <p>注意立绘必须用**原图**（{@link buildPortraitImageUrl}）而不是缩略图：缩略图是裁剪后的

@@ -12,10 +12,11 @@
  * <p>最后一块「构图辅助」是本页签唯一的**工程级**开关（镜头自动跟随说话人）：控件放在这里，
  * 但它写的是 `projectSettings`、作用于整个工程，规则见 `preview/cameraFollow.ts`。
  *
- * <h3>为什么单独成一个页签</h3>
- * 这些控件原先浮在预览画面上的工具条里（遮住画面、和「最终效果」抢位置，而且不算"属性"）。
- * 挪到与「立绘」「背景」同级的页签后：进「摄像机」页签 = 预览切到世界视图，离开 = 回到成片，
- * 面板空间也更够用（滑杆 / 读数 / 说明都能放下）。
+ * <h3>布局约定（为什么要分块）</h3>
+ * 控件按用途分成「取景 / 运镜 / 预设 / 拖动工具 / 构图辅助」五个 `<section>`：
+ * 每块自带浅色卡片底 + 左侧主题蓝竖条的标题，块与块之间留白比块内大，
+ * 这样面板拖到最窄（300px）时也能一眼看出"这几行是一组的"。
+ * 块内的行都是 flex + wrap（标签定宽、控件占剩余空间），放不下就整行换行，不会把控件挤没。
  *
  * <h3>坐标系</h3>
  * 镜头读数是**世界坐标**（可以远大于 1920×1080），中心缺省 960,540 = 画布中心，缩放 1.00× = 取景框
@@ -74,6 +75,22 @@ const EASING_LABELS: { [key in CameraEasing]: string } = {
   easeOut: "慢出",
   easeInOut: "慢入慢出",
 };
+
+/**
+ * 世界视图的操作说明：`[操作, 效果]`。
+ *
+ * <p>原来是一整段"拖动移镜 · 滚轮推拉 · Ctrl+滚轮缩放视图 …"，三四行文字一直占着面板顶部；
+ * 现在收进「快捷键」折叠区（默认不展开），需要时点开看完整清单。
+ */
+const CAMERA_SHORTCUTS: [string, string][] = [
+  ["拖动", "移镜"],
+  ["滚轮", "推拉"],
+  ["Ctrl+滚轮", "缩放视图"],
+  ["空格", "平移"],
+  ["F", "适配视图"],
+  ["0", "复位镜头"],
+  ["Alt", "切换工具"],
+];
 
 /** 世界坐标取整显示（读数只到像素，够用且不跳动） */
 const round = (value: number): number => Math.round(value);
@@ -233,185 +250,207 @@ const CameraProperties: React.FC<CameraPropertiesProps> = ({
 
   return (
     <div className="camera-properties">
-      <h4>摄像机</h4>
-
-      {/* 状态摘要：一眼看清现在是"静止"还是"运镜"，以及取景框停在哪 */}
-      <div className={`camera-summary${animated ? " is-animated" : ""}`}>
-        <span className="camera-summary-state">
-          {animated ? `🎥 运镜 ${moveFrames} 帧` : "🎥 静止镜头"}
-        </span>
-        <span className="camera-summary-text" title="取景框此刻的中心与缩放（世界坐标）">
-          {frameText(shown)}
-        </span>
-      </div>
-
-      <p className="camera-hint">
-        拖动移镜 · 滚轮推拉 · Ctrl+滚轮缩放视图 · 空格平移 · F 适配 · 0 复位 · Alt 切工具。
-      </p>
-
-      {/* ===== 取景：起点 / 终点 ===== */}
-      <h5>取景</h5>
-      <div className="camera-row">
-        <span className="camera-label">编辑</span>
-        <div className="camera-segmented" role="group" aria-label="编辑哪一帧">
-          <SegmentedButton
-            active={keyframe === "start"}
-            onClick={() => setKeyframe("start")}
-            title="编辑起点镜头（= 没有终点时，这条记录唯一的镜头）"
+      {/* ===== 标题 + 状态摘要：一眼看清"静止"还是"运镜"、取景框停在哪 ===== */}
+      <header className="camera-head">
+        <h4>摄像机</h4>
+        <div className={`camera-summary${animated ? " is-animated" : ""}`}>
+          <span className="camera-summary-state">
+            {animated ? `运镜 ${moveFrames} 帧` : "静止镜头"}
+          </span>
+          <span
+            className="camera-summary-text"
+            title="取景框此刻的中心与缩放（世界坐标；960, 540 = 画布中心）"
           >
-            ◆ 起点
-          </SegmentedButton>
-          <SegmentedButton
-            active={keyframe === "end"}
-            onClick={() => setKeyframe("end")}
-            title="编辑终点镜头；改一下就会自动生成「起止镜头」"
-          >
-            ◇ 终点
-          </SegmentedButton>
+            {frameText(shown)}
+          </span>
         </div>
-      </div>
+      </header>
 
-      <div className="camera-row">
-        <span className="camera-label">中心</span>
-        <span className="camera-value" title="镜头取景中心（世界坐标；960, 540 = 画布中心）">
-          {round(editing.centerX)}, {round(editing.centerY)}
-        </span>
-      </div>
+      {/* 快捷键：默认收起，不占面板高度 */}
+      <details className="camera-shortcuts">
+        <summary>快捷键</summary>
+        <div className="camera-shortcut-list">
+          {CAMERA_SHORTCUTS.map(([key, action]) => (
+            <span className="camera-shortcut" key={key}>
+              <span className="camera-key">{key}</span>
+              {action}
+            </span>
+          ))}
+        </div>
+      </details>
 
-      {/* 缩放：± 按钮 + 滑杆。改的都是"正在编辑的那一帧" */}
-      <div className="camera-row">
-        <span className="camera-label">缩放</span>
-        <div className="camera-zoom">
+      {/* ===== 取景：起点 / 终点、中心、缩放，以及镜头与视图的复位按钮 ===== */}
+      <section className="camera-section" aria-label="取景">
+        <h5 className="camera-section-title">取景</h5>
+
+        <div className="camera-row">
+          <span className="camera-label">编辑</span>
+          <div className="camera-segmented" role="group" aria-label="编辑哪一帧">
+            <SegmentedButton
+              active={keyframe === "start"}
+              onClick={() => setKeyframe("start")}
+              title="编辑起点镜头（没有终点时，这就是这条记录唯一的镜头）"
+            >
+              ◆ 起点
+            </SegmentedButton>
+            <SegmentedButton
+              active={keyframe === "end"}
+              onClick={() => setKeyframe("end")}
+              title="编辑终点镜头；改一下就会自动生成「起止镜头」"
+            >
+              ◇ 终点
+            </SegmentedButton>
+          </div>
+        </div>
+
+        <div className="camera-row">
+          <span className="camera-label">中心</span>
+          <span
+            className="camera-value"
+            title="镜头取景中心（世界坐标；960, 540 = 画布中心）"
+          >
+            {round(editing.centerX)}, {round(editing.centerY)}
+          </span>
+        </div>
+
+        {/* 缩放：± 按钮 + 滑杆。改的都是"正在编辑的那一帧" */}
+        <div className="camera-row">
+          <span className="camera-label">缩放</span>
+          <div className="camera-zoom">
+            <button
+              type="button"
+              onClick={() => zoomBy(1 / 1.25)}
+              title="拉远（取景框中心不动）"
+              aria-label="拉远"
+            >
+              −
+            </button>
+            <span className="camera-zoom-value">{editing.zoom.toFixed(2)}×</span>
+            <button
+              type="button"
+              onClick={() => zoomBy(1.25)}
+              title="推近（取景框中心不动）"
+              aria-label="推近"
+            >
+              ＋
+            </button>
+          </div>
+          <div className="camera-slider">
+            <input
+              type="range"
+              min={MIN_CAMERA_ZOOM}
+              max={MAX_CAMERA_ZOOM}
+              step={0.01}
+              value={editing.zoom}
+              aria-label="镜头缩放滑块"
+              title={`镜头缩放（${MIN_CAMERA_ZOOM}× ~ ${MAX_CAMERA_ZOOM}×；1 = 取景框正好一屏）`}
+              onChange={(event) =>
+                applyEditing({ ...editing, zoom: Number(event.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        {/* 最常用的三个动作跟着取景放：复位 / 适配 / 铺满 */}
+        <div className="camera-actions">
           <button
             type="button"
-            onClick={() => zoomBy(1 / 1.25)}
-            title="拉远（取景框中心不动）"
-            aria-label="拉远"
+            onClick={resetCamera}
+            title="镜头复位：起点与终点都回到画布中心、1.00×（快捷键 0）"
           >
-            −
+            复位镜头
           </button>
-          <span className="camera-zoom-value">{editing.zoom.toFixed(2)}×</span>
           <button
             type="button"
-            onClick={() => zoomBy(1.25)}
-            title="推近（取景框中心不动）"
-            aria-label="推近"
+            onClick={resetView}
+            title="视图适配世界（快捷键 F）：只是看得更远，不改镜头"
           >
-            ＋
+            适配视图
           </button>
-        </div>
-        <div className="camera-slider">
-          <input
-            type="range"
-            min={MIN_CAMERA_ZOOM}
-            max={MAX_CAMERA_ZOOM}
-            step={0.01}
-            value={editing.zoom}
-            aria-label="镜头缩放滑块"
-            title={`镜头缩放（${MIN_CAMERA_ZOOM}× ~ ${MAX_CAMERA_ZOOM}×；1 = 取景框正好一屏）`}
-            onChange={(event) =>
-              applyEditing({ ...editing, zoom: Number(event.target.value) })
+          <button
+            type="button"
+            onClick={coverBackground}
+            disabled={!coverTarget}
+            title={
+              coverTarget
+                ? "把最上层背景放大到盖住当前取景框（只放大、不缩小、不改 X/Y），给镜头腾出可摇空间"
+                : "没有拿得到原图尺寸的背景：先到「背景」页签加一张"
             }
-          />
+          >
+            铺满背景
+          </button>
         </div>
-      </div>
+      </section>
 
-      {/*
-        操作按钮紧跟取景：属性面板默认只有 ~300px 高，把最常用的
-        「播放 / 复位 / 适配 / 铺满」放在运镜参数之前，第一屏就能点到。
-      */}
-      <div className="camera-actions">
+      {/* ===== 运镜：缓动 / 时长 / 终点 + 播放 ===== */}
+      <section className="camera-section" aria-label="运镜">
+        <h5 className="camera-section-title">运镜</h5>
+
+        {animated && (
+          <>
+            <div className="camera-row">
+              <span className="camera-label">缓动</span>
+              <select
+                className="camera-select"
+                value={camera.easing ?? DEFAULT_CAMERA_EASING}
+                aria-label="运镜缓动"
+                title="起点 → 终点之间的缓动曲线"
+                onChange={(event) => setEasing(event.target.value as CameraEasing)}
+              >
+                {CAMERA_EASINGS.map((easing) => (
+                  <option key={easing} value={easing}>
+                    {EASING_LABELS[easing]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="camera-row">
+              <span className="camera-label">时长</span>
+              <input
+                type="number"
+                className="camera-number"
+                min={MIN_CAMERA_MOVE_FRAMES}
+                max={MAX_CAMERA_MOVE_FRAMES}
+                step={1}
+                value={moveDraft ?? String(moveFrames)}
+                aria-label="运镜时长（帧）"
+                title="镜头从起点走到终点用多少帧（30fps；最小 1）"
+                onChange={(event) => updateMoveFrames(event.target.value)}
+                onBlur={commitMoveFrames}
+              />
+              <span className="camera-unit">帧 · 约 {seconds} 秒</span>
+            </div>
+
+            <div className="camera-row">
+              <span className="camera-label">终点</span>
+              <span className="camera-value" title="终点镜头（世界坐标）">
+                {frameText(endFrame)}
+              </span>
+            </div>
+          </>
+        )}
+
+        {!animated && (
+          <p className="camera-section-hint">
+            还没有终点镜头：选中「◇ 终点」后拖动取景框即可生成运镜。
+          </p>
+        )}
+
         <button
           type="button"
-          className={playback.playing ? "active" : ""}
+          className={`camera-play${playback.playing ? " active" : ""}`}
           onClick={() => (playback.playing ? stop() : playback.play())}
           disabled={!animated}
           title={
             animated
               ? `在世界视图里播一遍运镜（${Math.min(moveFrames, Math.max(1, selectedRecord.durationFrames ?? moveFrames))} 帧）；预览顶部那个「播放」播的是整条成片`
-              : "先编辑终点镜头，才有可播的运镜"
+              : "先选「终点」拖一下取景框，才有可播的运镜"
           }
         >
           {playback.playing ? "⏹ 停止" : "▶ 播放运镜"}
         </button>
-        <button
-          type="button"
-          onClick={resetCamera}
-          title="镜头复位：起点与终点都回到画布中心、1.00×（快捷键 0）"
-        >
-          复位镜头
-        </button>
-        <button
-          type="button"
-          onClick={resetView}
-          title="视图适配世界（快捷键 F）：只是看得更远，不改镜头"
-        >
-          适配视图
-        </button>
-        <button
-          type="button"
-          onClick={coverBackground}
-          disabled={!coverTarget}
-          title={
-            coverTarget
-              ? "把最上层背景放大到盖住当前取景框（只放大、不缩小、不改 X/Y），给镜头腾出可摇空间"
-              : "没有拿得到原图尺寸的背景：先到「背景」页签加一张"
-          }
-        >
-          铺满背景
-        </button>
-      </div>
-
-      {/* ===== 运镜：缓动 / 时长 / 终点 ===== */}
-      <h5>运镜</h5>
-      {animated ? (
-        <>
-          <div className="camera-row">
-            <span className="camera-label">缓动</span>
-            <select
-              className="camera-select"
-              value={camera.easing ?? DEFAULT_CAMERA_EASING}
-              aria-label="运镜缓动"
-              title="起点 → 终点之间的缓动曲线"
-              onChange={(event) => setEasing(event.target.value as CameraEasing)}
-            >
-              {CAMERA_EASINGS.map((easing) => (
-                <option key={easing} value={easing}>
-                  {EASING_LABELS[easing]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="camera-row">
-            <span className="camera-label">时长</span>
-            <input
-              type="number"
-              className="camera-number"
-              min={MIN_CAMERA_MOVE_FRAMES}
-              max={MAX_CAMERA_MOVE_FRAMES}
-              step={1}
-              value={moveDraft ?? String(moveFrames)}
-              aria-label="运镜时长（帧）"
-              title={`镜头从起点走到终点用多少帧（30fps → 约 ${seconds} 秒；最小 1）`}
-              onChange={(event) => updateMoveFrames(event.target.value)}
-              onBlur={commitMoveFrames}
-            />
-            <span className="camera-unit">帧（约 {seconds} 秒）</span>
-          </div>
-
-          <div className="camera-row">
-            <span className="camera-label">终点</span>
-            <span className="camera-value" title="终点镜头（世界坐标）">
-              {frameText(endFrame)}
-            </span>
-          </div>
-        </>
-      ) : (
-        <p className="camera-section-hint">
-          还没有终点镜头：选「◇ 终点」再拖一下取景框就会生成运镜（不设终点 = 静止镜头）。
-        </p>
-      )}
+      </section>
 
       {/* ===== 预设：镜头层的动态效果（镜头摇动等），由预览/cameraPresets 注册表驱动 ===== */}
       <CameraPresets
@@ -421,9 +460,8 @@ const CameraProperties: React.FC<CameraPropertiesProps> = ({
       />
 
       {/* ===== 世界视图的拖动工具 ===== */}
-      <h5>拖动工具</h5>
-      <div className="camera-row">
-        <span className="camera-label">拖动</span>
+      <section className="camera-section" aria-label="拖动工具">
+        <h5 className="camera-section-title">拖动工具</h5>
         <div className="camera-segmented" role="group" aria-label="拖动工具">
           <SegmentedButton
             active={tool === "camera"}
@@ -435,31 +473,33 @@ const CameraProperties: React.FC<CameraPropertiesProps> = ({
           <SegmentedButton
             active={tool === "elements"}
             onClick={() => setTool("elements")}
-            title="拖动 = 挪背景 / 立绘 / 临时素材；按住 Alt 临时切成移镜"
+            title="拖动 = 挪背景 / 立绘 / 临时素材（数值仍在各自页签）；按住 Alt 临时切成移镜"
           >
             🖐 移元素
           </SegmentedButton>
         </div>
-      </div>
-      <p className="camera-section-hint">
-        「移元素」可直接拖动背景 / 立绘 / 临时素材；数值仍在各自页签。
-      </p>
+        <p className="camera-section-hint">拖动可移动背景 / 立绘 / 临时素材。</p>
+      </section>
 
       {/* ===== 构图辅助：工程级开关（勾一次就一直用，所以放在面板最后） ===== */}
-      <h5>构图辅助</h5>
-      <label className="camera-follow-toggle">
-        <input
-          type="checkbox"
-          checked={cameraFollowSpeaker}
-          onChange={(event) => onCameraFollowSpeakerChange(event.target.checked)}
-          aria-label="镜头自动跟随说话人"
-          title="工程全局：勾上后，移动说话人立绘 / 切换说话人时自动把镜头对到说话人身上"
-        />
-        <span>镜头自动跟随说话人</span>
-      </label>
-      <p className="camera-section-hint">
-        工程全局选项：移动说话人立绘 / 切换说话人时自动对焦；手动调整优先。
-      </p>
+      <section className="camera-section" aria-label="构图辅助">
+        <h5 className="camera-section-title">构图辅助</h5>
+        <label className="camera-follow-toggle">
+          <input
+            type="checkbox"
+            checked={cameraFollowSpeaker}
+            onChange={(event) =>
+              onCameraFollowSpeakerChange(event.target.checked)
+            }
+            aria-label="镜头自动跟随说话人"
+            title="工程全局：勾上后，移动说话人立绘 / 切换说话人时自动把镜头对到说话人身上"
+          />
+          <span>镜头自动跟随说话人</span>
+        </label>
+        <p className="camera-section-hint">
+          工程全局选项：拖动或切换说话人时自动对焦，手动调整优先。
+        </p>
+      </section>
     </div>
   );
 };

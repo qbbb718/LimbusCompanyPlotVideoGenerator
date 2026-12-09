@@ -21,7 +21,7 @@
   width: min(1280px, 96vw);
   max-height: 94vh;
   padding: 16px;
-  background-color: #fff;
+  background-color: var(--ui-surface);
   border-radius: 8px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   overflow: hidden;
@@ -37,7 +37,7 @@
 .reference-crop-header h3 {
   margin: 0;
   font-size: 18px;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .reference-crop-close {
@@ -46,7 +46,7 @@
   padding: 0;
   font-size: 20px;
   line-height: 1;
-  color: #999;
+  color: var(--ui-text-5);
   background: none;
   border: none;
   border-radius: 4px;
@@ -54,8 +54,8 @@
 }
 
 .reference-crop-close:hover {
-  color: #333;
-  background-color: #f5f5f5;
+  color: var(--ui-text);
+  background-color: var(--ui-bg);
 }
 
 /* 舞台外层：黑底（视频画面本身就是黑底场景） */
@@ -199,7 +199,7 @@
   flex-direction: column;
   gap: 8px;
   margin-top: 10px;
-  color: #555;
+  color: var(--ui-text-2);
   font-size: 13px;
 }
 
@@ -213,18 +213,18 @@
 .reference-crop-pick {
   padding: 6px 14px;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .reference-crop-pick:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .reference-crop-shot-meta {
-  color: #888;
+  color: var(--ui-text-4);
   font-size: 12px;
 }
 
@@ -233,7 +233,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 .reference-crop-slider input[type="range"] {
@@ -245,7 +245,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   cursor: pointer;
 }
 
@@ -255,8 +255,8 @@
   align-items: center;
   gap: 2px;
   padding: 2px 2px 2px 8px;
-  background-color: #fff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
@@ -266,7 +266,7 @@
   padding: 0;
   font-size: 16px;
   line-height: 1;
-  color: #333;
+  color: var(--ui-text);
   background-color: transparent;
   border: none;
   border-radius: 3px;
@@ -274,35 +274,35 @@
 }
 
 .reference-crop-zoom button:hover {
-  color: #1890ff;
-  background-color: #f0f7ff;
+  color: var(--ui-accent-text);
+  background-color: var(--ui-accent-faint);
 }
 
 /* 两组缩放前面的小标签（视图 / 立绘），避免两个 −%＋ 分不清 */
 .reference-crop-zoom-name {
   margin-right: 4px;
   font-size: 12px;
-  color: #888;
+  color: var(--ui-text-4);
   white-space: nowrap;
 }
 
 .reference-crop-reset {
   padding: 5px 12px;
   font-size: 13px;
-  color: #1890ff;
-  background-color: #fff;
-  border: 1px solid #9cc8ff;
+  color: var(--ui-accent-text);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-accent-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .reference-crop-reset:hover:not(:disabled) {
-  background-color: #f0f7ff;
+  background-color: var(--ui-accent-faint);
 }
 
 .reference-crop-reset:disabled {
   color: #bfbfbf;
-  border-color: #e5e5e5;
+  border-color: var(--ui-border-subtle);
   cursor: not-allowed;
 }
 
@@ -312,8 +312,8 @@
   align-items: center;
   gap: 2px;
   padding: 2px 2px 2px 8px;
-  background-color: #fff;
-  border: 1px solid #d9d9d9;
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
@@ -323,7 +323,7 @@
   padding: 0;
   font-size: 16px;
   line-height: 1;
-  color: #333;
+  color: var(--ui-text);
   background-color: transparent;
   border: none;
   border-radius: 3px;
@@ -331,8 +331,8 @@
 }
 
 .reference-crop-view-zoom button:hover {
-  color: #1890ff;
-  background-color: #f0f7ff;
+  color: var(--ui-accent-text);
+  background-color: var(--ui-accent-faint);
 }
 
 .reference-crop-zoom-field {
@@ -341,7 +341,7 @@
   gap: 1px;
   padding: 0 2px;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 .reference-crop-zoom-field input {
@@ -349,31 +349,31 @@
   padding: 2px 4px;
   font: inherit;
   font-variant-numeric: tabular-nums;
-  color: #333;
+  color: var(--ui-text);
   text-align: right;
-  background-color: #fff;
+  background-color: var(--ui-surface);
   border: 1px solid transparent;
   border-radius: 3px;
 }
 
 .reference-crop-zoom-field input:hover {
-  border-color: #e0e0e0;
+  border-color: var(--ui-border-subtle);
 }
 
 .reference-crop-zoom-field input:focus {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   outline: none;
 }
 
 .reference-crop-hint {
-  color: #999;
+  color: var(--ui-text-5);
   font-size: 12px;
 }
 
 .reference-crop-hint-strong {
   margin-left: 8px;
   font-weight: 400;
-  color: #ad6800;
+  color: var(--ui-warning-text);
 }
 
 /* 反推口径的说明（水平不参与 / 竖直来自身高） */
@@ -382,9 +382,9 @@
   padding: 6px 10px;
   font-size: 12px;
   line-height: 1.7;
-  color: #666;
-  background-color: #fafafa;
-  border-left: 3px solid #91caff;
+  color: var(--ui-text-3);
+  background-color: var(--ui-surface-alt);
+  border-left: 3px solid var(--ui-accent-border);
   border-radius: 2px;
 }
 
@@ -395,33 +395,33 @@
   align-items: center;
   gap: 16px;
   padding: 6px 12px;
-  color: #333;
-  background-color: #f7f9fc;
-  border: 1px solid #e3ecf7;
+  color: var(--ui-text);
+  background-color: var(--ui-accent-faint);
+  border: 1px solid var(--ui-accent-border);
   border-radius: 4px;
 }
 
 .reference-crop-readout strong {
   font-weight: 600;
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 .reference-crop-readout-raw {
   margin-left: auto;
-  color: #999;
+  color: var(--ui-text-5);
   font-size: 12px;
 }
 
 .reference-crop-warning {
   margin: 0;
-  color: #ad4e00;
+  color: var(--ui-warning-text);
   font-size: 12px;
   line-height: 1.6;
 }
 
 .reference-crop-error {
   margin: 0;
-  color: #c0392b;
+  color: var(--ui-danger-text);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -433,37 +433,37 @@
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--ui-border-subtle);
 }
 
 .reference-crop-cancel {
   padding: 8px 20px;
-  color: #555;
-  background-color: #f5f5f5;
-  border: 1px solid #ddd;
+  color: var(--ui-text-2);
+  background-color: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .reference-crop-cancel:hover {
-  background-color: #eee;
+  background-color: var(--ui-surface-strong);
 }
 
 .reference-crop-apply {
   padding: 8px 20px;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .reference-crop-apply:hover:not(:disabled) {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .reference-crop-apply:disabled {
-  background-color: #bfbfbf;
+  background-color: var(--ui-border-strong);
   cursor: not-allowed;
 }
 

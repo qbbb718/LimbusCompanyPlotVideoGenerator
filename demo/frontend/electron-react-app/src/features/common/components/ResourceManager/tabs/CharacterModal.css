@@ -13,7 +13,7 @@
 }
 
 .confirm-dialog {
-  background-color: white;
+  background-color: var(--ui-surface);
   border-radius: 8px;
   padding: 20px;
   width: 400px;
@@ -24,12 +24,12 @@
 .confirm-dialog h3 {
   margin-top: 0;
   margin-bottom: 15px;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .confirm-dialog p {
   margin-bottom: 20px;
-  color: #555;
+  color: var(--ui-text-2);
 }
 
 .checkbox-container {
@@ -53,7 +53,7 @@
 }
 
 .modal-content {
-  background-color: white;
+  background-color: var(--ui-surface);
   border-radius: 8px;
   width: 80%;
   max-width: 800px;
@@ -68,7 +68,7 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--ui-border-subtle);
   padding-bottom: 10px;
 }
 
@@ -102,8 +102,8 @@
   box-sizing: border-box;
   margin-bottom: 0;
   padding: 0 20px;
-  background-color: #fff;
-  border-bottom: 1px solid #eee;
+  background-color: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border-subtle);
   border-radius: 8px 8px 0 0;
 }
 
@@ -153,8 +153,8 @@
   box-sizing: border-box;
   margin-bottom: 0;
   padding: 0 20px;
-  background-color: #fff;
-  border-bottom: 1px solid #eee;
+  background-color: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border-subtle);
   border-radius: 8px 8px 0 0;
 }
 
@@ -245,7 +245,7 @@
 
 .info-item input {
   padding: 8px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 14px;
 }
@@ -399,7 +399,7 @@
 
 .tags-empty {
   font-size: 13px;
-  color: #999;
+  color: var(--ui-text-5);
 }
 
 /* 输入框 + 下拉：下拉绝对定位，不把下面的「立绘」区域顶下去 */
@@ -417,14 +417,14 @@
 .tag-input {
   flex: 1;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 14px;
 }
 
 .tag-input:focus {
   outline: none;
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
 }
 
@@ -433,14 +433,14 @@
   padding: 0 16px;
   border: none;
   border-radius: 4px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: #fff;
   font-size: 14px;
   cursor: pointer;
 }
 
 .tag-add-button:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .tag-dropdown {
@@ -452,8 +452,8 @@
   padding: 4px;
   max-height: 280px;
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid #ddd;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
@@ -474,7 +474,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #333;
+  color: var(--ui-text);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -482,12 +482,12 @@
 }
 
 .tag-option--active {
-  background-color: #eef5ff;
+  background-color: var(--ui-selected-soft);
 }
 
 /* 已添加到当前角色：置灰 + 标记，点击只提示不重复添加 */
 .tag-option--selected {
-  color: #9a9a9a;
+  color: var(--ui-text-5);
   cursor: default;
 }
 
@@ -496,7 +496,7 @@
 }
 
 .tag-option--create {
-  color: #1890ff;
+  color: var(--ui-accent-text);
   font-weight: 500;
 }
 
@@ -519,7 +519,7 @@
 .tag-option-check {
   flex: none;
   font-size: 12px;
-  color: #999;
+  color: var(--ui-text-5);
 }
 
 .tag-option-create-icon {
@@ -530,7 +530,7 @@
 
 .tag-dropdown-empty {
   padding: 10px;
-  color: #999;
+  color: var(--ui-text-5);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -538,14 +538,14 @@
 .tag-dropdown-note {
   margin-top: 4px;
   padding: 6px 10px;
-  border-top: 1px dashed #eee;
-  color: #666;
+  border-top: 1px dashed var(--ui-border-subtle);
+  color: var(--ui-text-3);
   font-size: 12px;
   line-height: 1.6;
 }
 
 .tag-dropdown-note--warn {
-  color: #b36b00;
+  color: var(--ui-warning-text);
 }
 
 .tag-notice {
@@ -555,8 +555,8 @@
   margin: 8px 0 0;
   padding: 6px 10px;
   border-radius: 4px;
-  background-color: #fff4e5;
-  color: #8a5300;
+  background-color: var(--ui-warning-soft);
+  color: var(--ui-warning-text);
   font-size: 13px;
 }
 
@@ -668,7 +668,7 @@
 .color-preview-box {
   width: 40px;
   height: 40px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   flex-shrink: 0;
@@ -677,7 +677,7 @@
 .color-picker-input {
   width: 40px;
   height: 40px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   margin-left: 10px;
@@ -688,8 +688,8 @@
   top: 100%;
   left: 0;
   z-index: 100;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   padding: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -715,8 +715,8 @@
   top: 100%;
   left: 0;
   z-index: 100;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   padding: 15px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
@@ -738,7 +738,7 @@
 .color-picker-tabs {
   display: flex;
   margin-bottom: 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--ui-border-subtle);
 }
 
 .color-picker-tab {
@@ -747,14 +747,14 @@
   border: none;
   cursor: pointer;
   font-weight: 500;
-  color: #666;
+  color: var(--ui-text-3);
   border-bottom: 2px solid transparent;
   transition: all 0.2s;
 }
 
 .color-picker-tab.active {
-  color: #333;
-  border-bottom-color: #4CAF50;
+  color: var(--ui-text);
+  border-bottom-color: var(--ui-success-border);
 }
 
 .color-preset-grid {
@@ -828,7 +828,7 @@
 }
 
 .audio-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
   display: flex;
@@ -842,7 +842,7 @@
 
 .audio-controls {
   padding: 10px 15px;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -850,7 +850,7 @@
 
 .btn-audio-play {
   padding: 8px 12px;
-  background-color: #4CAF50;
+  background-color: var(--ui-success-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -860,11 +860,11 @@
 }
 
 .btn-audio-play:hover {
-  background-color: #45a049;
+  background-color: var(--ui-success-solid-hover);
 }
 
 .btn-audio-play:disabled {
-  background-color: #cccccc;
+  background-color: var(--ui-border-strong);
   cursor: not-allowed;
 }
 
@@ -878,7 +878,7 @@
 
 /* 立绘卡片样式 */
 .portrait-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
   overflow: hidden;
   /* 定位上下文：拖拽插入条 / 默认角标 / 勾选框都靠它贴边 */
@@ -917,7 +917,7 @@
   opacity: 0.45;
   transform: none !important;
   border-style: dashed;
-  border-color: #91caff;
+  border-color: var(--ui-accent-border);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
 }
 
@@ -944,7 +944,7 @@
   width: 4px;
   z-index: 4;
   border-radius: 2px;
-  background-color: #1677ff;
+  background-color: var(--ui-accent-solid-strong);
   box-shadow: 0 0 6px rgba(22, 119, 255, 0.55);
   pointer-events: none;
 }
@@ -964,7 +964,7 @@
   padding-bottom: 100%; /* 创建1:1的宽高比 */
   position: relative;
   overflow: hidden;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 /* 缩略图图片样式 */
@@ -986,9 +986,9 @@
   min-width: 30px;
   padding: 4px 12px;
   border-radius: 13px;
-  border: 1px solid #f0c36d;
+  border: 1px solid var(--ui-warning-border);
   background-color: rgba(255, 247, 230, 0.97);
-  color: #ad6800;
+  color: var(--ui-warning-text);
   font-size: 15px;
   font-weight: 700;
   line-height: 20px;
@@ -1012,7 +1012,7 @@
   height: 24px;
   border-radius: 4px;
   background-color: rgba(255, 255, 255, 0.88);
-  color: #595959;
+  color: var(--ui-text-2);
   font-size: 15px;
   line-height: 1;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
@@ -1027,7 +1027,7 @@
 
 /* 信息区的默认文字也加一点颜色，和右上角角标呼应 */
 .portrait-info .default-portrait-indicator {
-  color: #ad6800;
+  color: var(--ui-warning-text);
   font-weight: 600;
 }
 
@@ -1041,7 +1041,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #999;
+  color: var(--ui-text-5);
   font-style: italic;
 }
 
@@ -1056,13 +1056,13 @@
 .portrait-info h4 {
   margin: 0 0 8px 0;
   font-size: 16px;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .portrait-info p {
   margin: 0 0 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 /* 立绘操作按钮 */
@@ -1087,14 +1087,14 @@
 .form-row-label {
   font-weight: normal !important;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   margin-bottom: 4px !important;
 }
 
 /* 裁剪提示 */
 .crop-hint {
-  background: #f9f9f9;
-  border: 1px solid #e8e8e8;
+  background: var(--ui-surface-alt);
+  border: 1px solid var(--ui-border-subtle);
   border-radius: 6px;
   padding: 12px;
 }
@@ -1102,7 +1102,7 @@
 .crop-hint-text {
   margin: 0 0 10px 0;
   font-size: 13px;
-  color: #555;
+  color: var(--ui-text-2);
   line-height: 1.5;
 }
 
@@ -1114,9 +1114,9 @@
   max-height: 200px;
   margin: 0 auto;
   object-fit: contain;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--ui-border-subtle);
   border-radius: 4px;
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 /* 立绘裁剪区域下方右侧的按钮行（按截图校准 / 预览） */
@@ -1165,7 +1165,7 @@
 
 .portraits-drag-hint {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--ui-text-4);
   white-space: nowrap;
 }
 
@@ -1209,28 +1209,28 @@
 }
 
 .batch-status--busy {
-  background: #f0f6ff;
-  border-color: #cfe3ff;
-  color: #1d4ed8;
+  background: var(--ui-accent-faint);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-accent-text);
   align-items: center;
 }
 
 .batch-status--success {
-  background: #f0fbf1;
-  border-color: #cfe9d3;
-  color: #1f7a33;
+  background: var(--ui-success-soft);
+  border-color: var(--ui-success-border);
+  color: var(--ui-success-text);
 }
 
 .batch-status--error {
-  background: #fff2f0;
-  border-color: #ffccc7;
-  color: #a8071a;
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger-text);
 }
 
 .batch-status--info {
-  background: #fffbe6;
-  border-color: #ffe58f;
-  color: #874d00;
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning-text);
 }
 
 .batch-status-text {
@@ -1273,8 +1273,8 @@
 
 /* 当前生效的入口按钮（多选模式下的「退出多选」）：加一圈描边，表示"已打开" */
 .portraits-section .section-actions button.is-active {
-  background-color: #e6f4ff;
-  color: #0958d9;
+  background-color: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
   box-shadow: inset 0 0 0 1px #91caff;
 }
 
@@ -1286,8 +1286,8 @@
   gap: 10px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  background-color: #f7faff;
-  border: 1px solid #d6e4ff;
+  background-color: var(--ui-accent-faint);
+  border: 1px solid var(--ui-accent-border);
   border-radius: 6px;
 }
 
@@ -1307,7 +1307,7 @@
   /* 盖住从下面滚上来的卡片（`.portrait-card:hover` 有 transform，必须抬高层级） */
   z-index: 5;
   /* 弹窗内容是白底：这块要能挡住卡片，不能留透明缝 */
-  background-color: #fff;
+  background-color: var(--ui-surface);
   /* 上下留白做在容器上而不是子元素 margin：吸顶时白色区域一起走，卡片不会从缝里透出来 */
   padding: 4px 0 12px;
 }
@@ -1351,7 +1351,7 @@
 .portrait-selection-count {
   font-size: 13px;
   font-weight: 500;
-  color: #1d4ed8;
+  color: var(--ui-accent-text);
   white-space: nowrap;
 }
 
@@ -1386,7 +1386,7 @@
 }
 
 .portrait-card--selected {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
@@ -1425,7 +1425,7 @@
 
 .portrait-selection-hint {
   font-size: 13px;
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 /* 选中项已失效（例如批量操作刚把它移除）时的提示不需要高亮 */
@@ -1449,9 +1449,9 @@
   border-radius: 4px;
   font-size: 13px;
   line-height: 1.5;
-  background: #fff2f0;
-  border: 1px solid #ffccc7;
-  color: #a8071a;
+  background: var(--ui-danger-soft);
+  border: 1px solid var(--ui-danger-border);
+  color: var(--ui-danger-text);
   flex-shrink: 0;
 }
 

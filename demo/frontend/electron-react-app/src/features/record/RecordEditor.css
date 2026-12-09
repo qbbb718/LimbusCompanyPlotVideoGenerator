@@ -57,7 +57,7 @@
   font-size: 12px;
   font-weight: 600;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border-radius: 10px;
   white-space: nowrap;
 }
@@ -72,9 +72,9 @@
   font-size: 12px;
   line-height: 1;
   white-space: nowrap;
-  color: #096dd9;
-  background-color: #fff;
-  border: 1px solid #91caff;
+  color: var(--ui-accent-strong);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-accent-border);
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.3s, color 0.3s;
@@ -82,13 +82,13 @@
 
 .record-multi-toggle:hover:not(:disabled) {
   color: #fff;
-  background-color: #1890ff;
-  border-color: #1890ff;
+  background-color: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
 }
 
 .record-multi-toggle:disabled {
   color: #bfbfbf;
-  border-color: #e0e0e0;
+  border-color: var(--ui-border-subtle);
   cursor: not-allowed;
 }
 
@@ -104,7 +104,7 @@
   font-weight: 700;
   line-height: 1;
   color: #fff;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -112,7 +112,7 @@
 }
 
 .add-record-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 /* 新建分组按钮：与 "+" 并排，白底蓝描边（和"添加记录"区分开） */
@@ -125,16 +125,16 @@
   font-size: 12px;
   line-height: 1;
   white-space: nowrap;
-  color: #1890ff;
-  background-color: #fff;
-  border: 1px solid #1890ff;
+  color: var(--ui-accent-text);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-accent);
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.3s, color 0.3s;
 }
 
 .add-group-btn:hover {
-  background-color: #e6f4ff;
+  background-color: var(--ui-accent-soft);
 }
 
 .record-list-actions {
@@ -151,7 +151,7 @@
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -162,7 +162,7 @@
 }
 
 .import-button:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 /* 通用次要按钮：灰底描边，等同默认 button 风格 */
@@ -170,9 +170,9 @@
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  background-color: #fff;
-  color: #333;
-  border: 1px solid #d9d9d9;
+  background-color: var(--ui-surface);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   font-size: 14px;
@@ -180,8 +180,8 @@
   transition: all 0.3s;
 }
 .plain-button:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
 }
 
 /* 列表主体：滚动容器 + 上/下边缘的放置区都放在这里，放置区用绝对定位贴边，
@@ -197,7 +197,7 @@
 .record-list {
   flex: 1;
   overflow: auto;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   height: 100%;
   min-height: 0;
   /* 操作列固定宽度：要完整放下 ↑ ↓ 复制 删除 四个按钮（按钮行约 139px + 单元格内边距 16px），
@@ -242,7 +242,7 @@
 .record-list th, .record-list td {
   padding: 8px;
   text-align: left;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--ui-border);
   /* 列宽固定后内容不再换行，超出部分省略，避免溢出到相邻列 */
   overflow: hidden;
   text-overflow: ellipsis;
@@ -250,7 +250,7 @@
 }
 
 .record-list th {
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 .record-list tbody tr {
@@ -267,18 +267,18 @@
 
 /* 当前记录：底色/描边/字重都拉开，避免和普通 hover、多选混淆 */
 .record-list tbody tr.selected {
-  background-color: #d6ecff;
+  background-color: var(--ui-selected);
   font-weight: 600;
   box-shadow: inset 0 0 0 2px rgba(24, 144, 255, 0.55);
 }
 
 .record-list tbody tr.selected td:first-child {
-  border-left-color: #096dd9;
-  background-color: #c3e2ff;
+  border-left-color: var(--ui-accent-strong);
+  background-color: var(--ui-selected-strong);
 }
 
 .record-list tbody tr.selected td {
-  color: #002766;
+  color: var(--ui-selected-text);
 }
 
 /* 行首：拖拽手柄 + 序号 + 当前记录标记 */
@@ -290,7 +290,7 @@
   margin-right: 4px;
   font-size: 11px;
   line-height: 1;
-  color: #c2c7d0;
+  color: var(--ui-text-4);
   cursor: grab;
   user-select: none;
   vertical-align: middle;
@@ -298,7 +298,7 @@
 
 .record-list tbody tr:hover .row-drag-handle,
 .record-list tbody tr.selected .row-drag-handle {
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 .row-drag-handle:active {
@@ -316,7 +316,7 @@
   height: 7px;
   margin-left: 6px;
   border-radius: 50%;
-  background-color: #096dd9;
+  background-color: var(--ui-accent-solid-strong);
   box-shadow: 0 0 0 2px rgba(9, 109, 217, 0.18);
   vertical-align: middle;
 }
@@ -327,9 +327,9 @@
   width: 8px;
   height: 8px;
   margin-left: 6px;
-  border: 2px solid #1890ff;
+  border: 2px solid var(--ui-accent);
   border-radius: 50%;
-  background-color: #fff;
+  background-color: var(--ui-surface);
   box-sizing: border-box;
   vertical-align: middle;
 }
@@ -337,7 +337,7 @@
 /* 拖动中的记录/分组淡出，明确"正在搬哪一块" */
 .record-list tbody tr.drag-source {
   opacity: 0.45;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
 }
 
 .record-list tr.record-group-row.drag-source > td {
@@ -346,11 +346,11 @@
 
 /* 拖动多选记录时，所有被拖的行都淡出（分组行用上面的规则） */
 .record-list tbody tr.drag-source td {
-  color: #8c8c8c;
+  color: var(--ui-text-4);
 }
 
 .record-list tbody tr:hover:not(.selected) {
-  background-color: #fafafa;
+  background-color: var(--ui-surface-alt);
 }
 
 /* ===== 分组（图层文件夹） ===== */
@@ -367,13 +367,13 @@
 
 .record-list tr.record-group-row > td {
   padding: 5px 8px;
-  background-color: #eef5ff;
-  border-bottom: 1px solid #d6e4ff;
-  border-left: 3px solid #91caff;
+  background-color: var(--ui-selected-soft);
+  border-bottom: 1px solid var(--ui-accent-border);
+  border-left: 3px solid var(--ui-accent-border);
 }
 
 .record-list tr.record-group-row:hover > td {
-  background-color: #e3f0ff;
+  background-color: var(--ui-selected-soft);
 }
 
 .record-group-header {
@@ -400,13 +400,13 @@
   width: 12px;
   font-size: 11px;
   line-height: 1;
-  color: #9db4d6;
+  color: var(--ui-text-5);
   cursor: grab;
   user-select: none;
 }
 
 .record-list tr.record-group-row:hover .group-drag-handle {
-  color: #1d39c4;
+  color: var(--ui-accent-deep);
 }
 
 .group-drag-handle:active {
@@ -422,7 +422,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1d39c4;
+  color: var(--ui-accent-deep);
   background: none;
   border: none;
   border-radius: 3px;
@@ -457,7 +457,7 @@
 
 .group-name {
   font-weight: 600;
-  color: #1d39c4;
+  color: var(--ui-accent-deep);
   max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -471,9 +471,9 @@
   padding: 1px 4px;
   font: inherit;
   font-weight: 600;
-  color: #1d39c4;
-  background: #fff;
-  border: 1px solid #1890ff;
+  color: var(--ui-accent-deep);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-accent);
   border-radius: 3px;
   outline: none;
 }
@@ -481,7 +481,7 @@
 .group-count {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #7a8aa5;
+  color: var(--ui-text-4);
 }
 
 .record-group-actions {
@@ -496,7 +496,7 @@
   padding: 1px 5px;
   font-size: 12px;
   line-height: 1.4;
-  color: #5a6b86;
+  color: var(--ui-text-3);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 3px;
@@ -504,9 +504,9 @@
 }
 
 .record-group-actions button:hover {
-  color: #1d39c4;
-  background: #fff;
-  border-color: #adc6ff;
+  color: var(--ui-accent-deep);
+  background: var(--ui-surface);
+  border-color: var(--ui-accent-border);
 }
 
 /* 分组内的记录：缩进 + 浅蓝左边线，和分组表头连成一块 */
@@ -515,13 +515,13 @@
 }
 
 .record-list tbody tr.record-in-group:not(.selected) td:first-child {
-  border-left-color: #b7d8ff;
+  border-left-color: var(--ui-accent-border);
 }
 
 /* 拖到分组表头上：整行高亮，提示"会放进这个分组" */
 .record-list tr.record-group-row.drop-into > td {
-  background-color: #d6e8ff;
-  border-left-color: #1890ff;
+  background-color: var(--ui-selected);
+  border-left-color: var(--ui-accent);
   box-shadow: inset 0 0 0 1px #1890ff;
 }
 
@@ -536,26 +536,26 @@
 
 /* 拖动分组时，目标块整体淡蓝底，配合插入线说明"这一块会整体挪走" */
 .record-list tbody tr.group-drop-block:not(.selected) {
-  background-color: #f0f8ff;
+  background-color: var(--ui-accent-faint);
 }
 
 .record-list tr.record-group-row.group-drop-block > td {
-  background-color: #e6f1ff;
+  background-color: var(--ui-accent-soft);
 }
 
 /* 多选（Ctrl / Shift 点选）：明显浅蓝底 + 蓝色描边，但不抢当前记录的深色高亮 */
 .record-list tbody tr.multi-selected:not(.selected) {
-  background-color: #e3f0ff;
+  background-color: var(--ui-selected-soft);
   box-shadow: inset 0 0 0 1px rgba(24, 144, 255, 0.3);
 }
 
 .record-list tbody tr.multi-selected:not(.selected) td {
-  color: #003a8c;
+  color: var(--ui-selected-text-2);
 }
 
 .record-list tbody tr.multi-selected:not(.selected) td:first-child {
-  border-left-color: #69b1ff;
-  background-color: #d3e8ff;
+  border-left-color: var(--ui-accent-border);
+  background-color: var(--ui-selected);
 }
 
 /* 拖动时浮在列表上/下边缘的放置区：放到最前 / 最后。
@@ -573,9 +573,9 @@
   height: 32px;
   padding: 0 8px;
   font-size: 12px;
-  color: #1890ff;
-  background-color: rgba(245, 249, 255, 0.97);
-  border: 1px dashed #91caff;
+  color: var(--ui-accent-text);
+  background-color: var(--ui-drop-zone);
+  border: 1px dashed var(--ui-accent-border);
   border-radius: 4px;
   box-shadow: 0 2px 8px rgba(24, 144, 255, 0.12);
   white-space: nowrap;
@@ -594,10 +594,10 @@
 }
 
 .record-list-drop-zone.drop-active {
-  color: #0050b3;
+  color: var(--ui-accent-strong);
   font-weight: 600;
-  background-color: #e6f4ff;
-  border-color: #1890ff;
+  background-color: var(--ui-accent-soft);
+  border-color: var(--ui-accent);
   box-shadow:
     0 0 0 2px rgba(24, 144, 255, 0.28),
     0 2px 8px rgba(24, 144, 255, 0.2);
@@ -618,7 +618,7 @@ body.record-list-dragging .project-toast {
 .preview-container {
   height: 100%;
   width: 100%;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -638,7 +638,7 @@ body.record-list-dragging .project-toast {
 }
 
 .preview-placeholder {
-  color: #666;
+  color: var(--ui-text-3);
   font-style: italic;
 }
 
@@ -659,7 +659,7 @@ body.record-list-dragging .project-toast {
   width: 32px;
   height: 32px;
   border: 3px solid rgba(255, 255, 255, 0.2);
-  border-top-color: #1890ff;
+  border-top-color: var(--ui-accent);
   border-radius: 50%;
   animation: preview-spin 0.8s linear infinite;
 }
@@ -678,7 +678,7 @@ body.record-list-dragging .project-toast {
 
 .preview-timeline {
   height: 40px;
-  background-color: #f0f0f0;
+  background-color: var(--ui-surface-muted);
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -698,7 +698,7 @@ body.record-list-dragging .project-toast {
 
 .timeline-block {
   height: 70%;
-  background: #d9d9d9;
+  background: var(--ui-border);
   border-radius: 3px;
   cursor: pointer;
   display: flex;
@@ -710,12 +710,12 @@ body.record-list-dragging .project-toast {
 }
 
 .timeline-block:hover {
-  background: #bae7ff;
+  background: var(--ui-accent-border);
   transform: scaleY(1.2);
 }
 
 .timeline-block.active {
-  background: #1890ff;
+  background: var(--ui-accent-solid);
 }
 
 .timeline-block.active .timeline-label {
@@ -725,19 +725,19 @@ body.record-list-dragging .project-toast {
 
 .timeline-label {
   font-size: 10px;
-  color: #666;
+  color: var(--ui-text-3);
   pointer-events: none;
   white-space: nowrap;
 }
 
 .timeline-placeholder {
-  color: #999;
+  color: var(--ui-text-5);
   font-style: italic;
 }
 
 .properties-container {
   height: 100%;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -752,7 +752,7 @@ body.record-list-dragging .project-toast {
   flex-wrap: wrap;
   align-items: stretch;
   width: 100%;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--ui-border);
   /* 供下面的容器查询使用：按"页签栏自身宽度"（不是窗口宽度）决定要不要把 emoji 叠到文字上方 */
   container-type: inline-size;
 }
@@ -772,19 +772,19 @@ body.record-list-dragging .project-toast {
   border-bottom: 2px solid transparent;
   font-size: 13px;
   line-height: 1.25;
-  color: #555;
+  color: var(--ui-text-2);
 }
 
 .property-tabs button:hover {
-  background: #f5f9ff;
-  color: #1890ff;
+  background: var(--ui-accent-faint);
+  color: var(--ui-accent-text);
 }
 
 .property-tabs button.active {
-  border-bottom-color: #1890ff;
-  color: #1890ff;
+  border-bottom-color: var(--ui-accent);
+  color: var(--ui-accent-text);
   font-weight: 600;
-  background: #f0f7ff;
+  background: var(--ui-accent-faint);
 }
 
 /* emoji 与文字各自不拆行：宽度不够时整体换行（emoji 仍在文字前） */
@@ -837,98 +837,12 @@ body.record-list-dragging .project-toast {
 .form-group textarea {
   width: 100%;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
-/* ===== 全局设置 tab =====
-   输出路径的"输入框 + 浏览按钮"组合与设置页同名（.path-input-group），
-   但属性面板是单列布局、输入框本来就是整宽，所以样式只作用于本面板，
-   不引入设置页的 flex 表单样式（那会把其它属性面板的 label 挤到同一行）。 */
-.global-properties .path-input-group {
-  display: flex;
-  align-items: stretch;
-}
-
-.global-properties .path-input-group input:not([type="range"]) {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  border-radius: 4px 0 0 4px;
-  border-right: none;
-}
-
-.global-properties .path-input-group button {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  background-color: #1890ff;
-  color: #fff;
-  border: 1px solid #1890ff;
-  border-radius: 0 4px 4px 0;
-  cursor: pointer;
-}
-
-.global-properties .path-input-group button:hover {
-  background-color: #40a9ff;
-  border-color: #40a9ff;
-}
-
-/* 音量 / 文字显示速度：滑块占满剩余宽度，右侧数值定宽，避免拖动时数字跳动导致滑块抖动 */
-.global-properties .volume-slider,
-.global-properties .speed-slider {
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
-.global-properties .volume-slider input[type="range"],
-.global-properties .speed-slider input[type="range"] {
-  flex: 1;
-  min-width: 0;
-  margin-right: 10px;
-  height: 6px;
-  cursor: pointer;
-}
-
-.global-properties .volume-slider span,
-.global-properties .speed-slider span {
-  flex: 0 0 auto;
-  width: 42px;
-  text-align: right;
-}
-
-/* 文字显示速度（全局）：说明文字 + 从"文本"页签跳过来时的高亮提示 */
-.global-properties .text-speed-group {
-  padding: 6px 8px;
-  margin-left: -8px;
-  margin-right: -8px;
-  border-radius: 6px;
-}
-
-.global-properties .global-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: #888;
-}
-
-.global-properties .text-speed-group.highlight {
-  animation: text-speed-flash 1.6s ease-out;
-}
-
-@keyframes text-speed-flash {
-  0% {
-    background-color: #e6f4ff;
-    box-shadow: inset 0 0 0 2px #1890ff;
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: inset 0 0 0 2px rgba(24, 144, 255, 0);
-  }
-}
-
-/* 从预览里点选元素后，属性面板里对应的条目/字段闪一下。
-   视觉与上面的 text-speed-flash 保持一致，时长与 previewTargets 的
+/* ===== 从预览里点选元素后，属性面板里对应的条目/字段闪一下 =====
+   视觉与「全局设置 → 文字显示速度」的 text-speed-flash 保持一致，时长与 previewTargets 的
    PROPERTY_FOCUS_FLASH_MS（1600ms）对齐。 */
 .property-focus-flash {
   animation: property-focus-flash 1.6s ease-out;
@@ -936,7 +850,7 @@ body.record-list-dragging .project-toast {
 
 @keyframes property-focus-flash {
   0% {
-    background-color: #e6f4ff;
+    background-color: var(--ui-accent-soft);
     box-shadow: inset 0 0 0 2px #1890ff;
   }
   100% {
@@ -1014,8 +928,8 @@ body.record-list-dragging .project-toast {
 }
 
 .video-progress-bar {
-  background: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
   padding: 12px 16px;
 }
@@ -1030,19 +944,19 @@ body.record-list-dragging .project-toast {
 .video-progress-bar .progress-stage {
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .video-progress-bar .progress-percent {
   font-size: 14px;
   font-weight: 700;
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 .video-progress-bar .progress-track {
   width: 100%;
   height: 8px;
-  background: #e8e8e8;
+  background: var(--ui-surface-strong);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -1057,7 +971,7 @@ body.record-list-dragging .project-toast {
 .video-progress-bar .progress-message {
   margin-top: 6px;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
 }
 
 /* ===== 视频分层导出弹窗 ===== */
@@ -1075,7 +989,7 @@ body.record-list-dragging .project-toast {
 }
 
 .layer-popup {
-  background: #fff;
+  background: var(--ui-surface);
   border-radius: 8px;
   padding: 24px;
   min-width: 360px;
@@ -1085,7 +999,7 @@ body.record-list-dragging .project-toast {
 .layer-popup h4 {
   margin: 0 0 16px 0;
   font-size: 16px;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .layer-popup-options {
@@ -1100,7 +1014,7 @@ body.record-list-dragging .project-toast {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #555;
+  color: var(--ui-text-2);
   cursor: pointer;
 }
 
@@ -1111,7 +1025,7 @@ body.record-list-dragging .project-toast {
 }
 
 .layer-popup-divider {
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--ui-border-subtle);
   margin: 4px 0 12px 0;
 }
 
@@ -1123,21 +1037,21 @@ body.record-list-dragging .project-toast {
 
 .layer-popup-actions button {
   padding: 6px 16px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--ui-surface);
   font-size: 14px;
   cursor: pointer;
 }
 
 .layer-popup-actions button.primary-btn {
-  background: #1890ff;
+  background: var(--ui-accent-solid);
   color: #fff;
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
 }
 
 .layer-popup-actions button.primary-btn:hover {
-  background: #40a9ff;
+  background: var(--ui-accent-solid-hover);
 }
 
 /* ===== 视频导出成功弹窗 ===== */
@@ -1155,7 +1069,7 @@ body.record-list-dragging .project-toast {
 }
 
 .export-success-dialog {
-  background: #fff;
+  background: var(--ui-surface);
   border-radius: 8px;
   padding: 24px;
   width: 560px;
@@ -1185,24 +1099,24 @@ body.record-list-dragging .project-toast {
 
 .export-success-meta-label {
   flex-shrink: 0;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .export-success-meta-value {
-  color: #333;
+  color: var(--ui-text);
   word-break: break-all;
 }
 
 /* 素材来源提示：加粗加大，醒目到用户不会漏看 */
 .export-success-notice {
-  background: #fffbe6;
-  border-left: 4px solid #faad14;
+  background: var(--ui-warning-soft);
+  border-left: 4px solid var(--ui-warning-border);
   border-radius: 4px;
   padding: 12px 16px;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.5;
-  color: #333;
+  color: var(--ui-text);
   word-break: break-all;
   user-select: text;
 }
@@ -1210,13 +1124,13 @@ body.record-list-dragging .project-toast {
 .export-success-hint {
   margin-top: 10px;
   font-size: 12px;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .export-success-error {
   margin-top: 10px;
   font-size: 13px;
-  color: #cf1322;
+  color: var(--ui-danger-text);
   word-break: break-all;
 }
 
@@ -1229,25 +1143,25 @@ body.record-list-dragging .project-toast {
 
 .export-success-actions button {
   padding: 6px 16px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--ui-surface);
   font-size: 14px;
   cursor: pointer;
 }
 
 .export-success-actions button:hover {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
 }
 
 .export-success-actions button.primary-btn {
-  background: #1890ff;
+  background: var(--ui-accent-solid);
   color: #fff;
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
 }
 
 .export-success-actions button.primary-btn:hover {
-  background: #40a9ff;
+  background: var(--ui-accent-solid-hover);
   color: #fff;
 }

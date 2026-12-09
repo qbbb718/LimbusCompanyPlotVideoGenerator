@@ -128,10 +128,13 @@ public class BatchVideoProcessor {
      * 带「结尾停留帧数」的版本（工程级设置，随导出请求传入）。
      *
      * <p>它参与每条记录的时长（{@code max(文字, 音频, 动画) + stayFrames}），也进片段缓存指纹——
-     * 少了指纹这一环，"改了停留帧数再导出"会复用老长度的片段，音画直接错位。
+     * 少了指纹这一环，"改了停留帧数再导出"会复用老长度的片段，音画直接错位。</p>
+     *
+     * <p>单条记录设了自己的 {@code stayFrames}（「文本」页可调）时<b>以记录为准</b>，
+     * 见 {@link RecordDurationCalculator#effectiveStayFrames}；这里传的只是工程级兜底值。</p>
      *
      * @param keepTempFiles 是否保留中间文件（便于下次导出跳过未修改的 Record）
-     * @param stayFrames    每条记录结尾的停留帧数
+     * @param stayFrames    工程级结尾停留帧数（记录自己没设时用它）
      */
     public static void processRecordList(
             List<Record> records,
@@ -178,10 +181,13 @@ public class BatchVideoProcessor {
                 videoPaths.add(videoPath);
 
                 File tempVideoFile = new File(videoPath);
-                // 时长指纹：工程级设置（剧情类型/分辨率/帧率/停留帧数）变了也要重渲，
-                // 否则会拿老设置渲出来的片段冒充新设置（成片时长会不对）
+                // 时长指纹：影响成片时长的设置（剧情类型/分辨率/帧率/停留帧数）变了也要重渲，
+                // 否则会拿老设置渲出来的片段冒充新设置（成片时长会不对）。
+                // 停留帧数取**这条记录实际生效的值**（记录自己的优先，见 effectiveStayFrames）：
+                // 只改了单条记录的停留时长时，别的记录仍能复用缓存，而这一条必须重渲。
+                int effectiveStay = RecordDurationCalculator.effectiveStayFrames(record, stayFrames);
                 String clipFingerprint = ClipCacheFingerprint.of(plot, width, height, frameRate,
-                        stayFrames, layerType);
+                        effectiveStay, layerType);
                 File clipFingerprintFile = ClipCacheFingerprint.sidecarOf(videoPath);
                 // 勾了交叉溶解的记录不从缓存复用：它开头叠的是"上一条记录的最后一帧"，
                 // 上一条被修改、或者记录被拖动换了位置，缓存里的叠化画面就过期了，

@@ -418,7 +418,11 @@ const PortraitModal: React.FC<PortraitModalProps> = ({
                 <div
                   className="portrait-preview-loading"
                   role="status"
-                  style={{ padding: "24px 0", color: "#666", fontSize: "14px" }}
+                  style={{
+                    padding: "24px 0",
+                    color: "var(--ui-text-3)",
+                    fontSize: "14px",
+                  }}
                 >
                   正在读取立绘尺寸并按比例套用裁剪…
                 </div>

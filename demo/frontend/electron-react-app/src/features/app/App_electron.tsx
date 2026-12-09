@@ -8,6 +8,8 @@ import { ProjectSettings as IProjectSettings, Record } from "@types";
 import ApiService from "@services/ApiService";
 import { loadSettings, saveSettings } from "@features/common/components/Settings/Settings";
 import { normalizeStayFrames } from "@features/common/utils/projectSettings";
+import { normalizeUiThemeMode, ThemeToggle, UiThemeProvider } from "@features/common/theme";
+import type { UiThemeMode } from "@features/common/theme";
 import { promptAndInstallFromFile } from "../common/updates/installFromFile";
 import log from "electron-log";
 
@@ -31,6 +33,16 @@ function AppElectron() {
     loadSettings(),
   );
 
+  /**
+   * 界面主题偏好（浅色 / 深色 / 跟随系统）。
+   *
+   * <p>它跟着项目设置走：设置在 localStorage 里只有一份，顶栏按钮和设置页「界面外观」
+   * 改的是同一个字段，关掉软件重开还是上次的选择。
+   */
+  const handleThemeModeChange = (mode: UiThemeMode) => {
+    setProjectSettings((prev) => ({ ...prev, theme: mode }));
+  };
+
   // 当前工程（记录 + 选中位置 + 关联的工程文件）由 App 层持有：
   // 切换到资源管理/设置等页面时会卸载编辑器组件，但工程内容不会丢，
   // 回到"剧情编辑"时仍是离开前的样子。详见 useProjectWorkspace.ts。
@@ -42,7 +54,12 @@ function AppElectron() {
     onSettingsLoaded: (settings) =>
       setProjectSettings((prev) => ({
         ...prev,
-        stayFrames: normalizeStayFrames(settings.stayFrames),
+        // 工程文件里没写 stayFrames（没设过）→ 保持 undefined：
+        // 默认值继续跟随后端 config，而不是被这里强行填成某个数
+        stayFrames:
+          settings.stayFrames === undefined
+            ? undefined
+            : normalizeStayFrames(settings.stayFrames),
       })),
   });
   const { saveProject, importProject, newProject } = workspace;
@@ -277,65 +294,68 @@ function AppElectron() {
     }
   };
 
-  if (!appInitialized) {
-    return (
-      <div className="loading-container">
-        <div className="loading-spinner"></div>
-        <p>正在初始化应用...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="App">
-      <header className="app-header">
-        <div className="app-title">
-          <h1>LimbusCompany Plot Video Generator</h1>
+    <UiThemeProvider
+      mode={normalizeUiThemeMode(projectSettings.theme)}
+      onModeChange={handleThemeModeChange}
+    >
+      {!appInitialized ? (
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>正在初始化应用...</p>
         </div>
+      ) : (
+        <div className="App">
+          <header className="app-header">
+            <div className="app-title">
+              <h1>LimbusCompany Plot Video Generator</h1>
+            </div>
 
-        <div className="tab-navigation">
+            {/* 深色模式快捷键：不点进设置页也能一键切换 */}
+            <ThemeToggle />
 
-          
+            <div className="tab-navigation">
+              <button
+                className={activeTab === "editor" ? "active" : ""}
+                onClick={() => setActiveTab("editor")}
+              >
+                🎬 剧情编辑
+              </button>
+              <button
+                className={activeTab === "resources" ? "active" : ""}
+                onClick={() => setActiveTab("resources")}
+              >
+                📦 资源管理
+              </button>
 
-          <button
-            className={activeTab === "editor" ? "active" : ""}
-            onClick={() => setActiveTab("editor")}
-          >
-            🎬 剧情编辑
-          </button>
-          <button
-            className={activeTab === "resources" ? "active" : ""}
-            onClick={() => setActiveTab("resources")}
-          >
-            📦 资源管理
-          </button>
+              <button
+                className={activeTab === "textToRecords" ? "active" : ""}
+                onClick={() => setActiveTab("textToRecords")}
+              >
+                📝 文本转记录
+              </button>
 
-          <button
-            className={activeTab === "textToRecords" ? "active" : ""}
-            onClick={() => setActiveTab("textToRecords")}
-          >
-            📝 文本转记录
-          </button>
+              <button
+                className={activeTab === "settings" ? "active" : ""}
+                onClick={() => setActiveTab("settings")}
+              >
+                ⚙️ 设置
+                {updateReady && (
+                  <span className="tab-badge" title="有新版本可以更新">
+                    新
+                  </span>
+                )}
+              </button>
+            </div>
+          </header>
 
-          <button
-            className={activeTab === "settings" ? "active" : ""}
-            onClick={() => setActiveTab("settings")}
-          >
-            ⚙️ 设置
-            {updateReady && (
-              <span className="tab-badge" title="有新版本可以更新">
-                新
-              </span>
-            )}
-          </button>
+          <main className="app-main">{renderActiveTab()}</main>
+
+          {/* 保存/导入工程的文字提示（非弹窗），任何页面都能看到 */}
+          <ProjectToast toast={workspace.toast} onDismiss={workspace.dismissToast} />
         </div>
-      </header>
-
-      <main className="app-main">{renderActiveTab()}</main>
-
-      {/* 保存/导入工程的文字提示（非弹窗），任何页面都能看到 */}
-      <ProjectToast toast={workspace.toast} onDismiss={workspace.dismissToast} />
-    </div>
+      )}
+    </UiThemeProvider>
   );
 }
 

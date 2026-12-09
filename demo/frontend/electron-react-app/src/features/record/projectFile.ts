@@ -36,7 +36,10 @@ import {
   CAMERA_EASINGS,
   DEFAULT_CAMERA_EASING,
 } from "./preview/cameraView";
-import { normalizeStayFrames } from "@features/common/utils/projectSettings";
+import {
+  normalizeOptionalStayFrames,
+  normalizeStayFrames,
+} from "@features/common/utils/projectSettings";
 
 /** 工程文件扩展名（保存对话框过滤器与默认文件名使用） */
 export const PROJECT_FILE_EXTENSION = ".json";
@@ -143,7 +146,14 @@ export const serializeProject = (
   return JSON.stringify(
     {
       version: PROJECT_FILE_VERSION,
-      settings: { stayFrames: normalizeStayFrames(settings.stayFrames) },
+      // 没设过 stayFrames 就别写死一个数：默认值由后端 config 说了算
+      // （`GET /api/config/defaults`），写死会让"改了后端默认值"在重新保存后失效。
+      settings: {
+        stayFrames:
+          settings.stayFrames === undefined
+            ? undefined
+            : normalizeStayFrames(settings.stayFrames),
+      },
       records: stamped,
     },
     null,
@@ -289,6 +299,9 @@ export const normalizeRecord = (raw: any): Record => {
     groupId,
     uuid: typeof source.uuid === "string" && source.uuid ? source.uuid : generateUUID(),
     durationFrames: asNumber(source.durationFrames, 30),
+    // 本条记录的结尾停留帧数：没有 / 为空 = 跟随全局（undefined），有数字则收敛到 [0, 300]。
+    // 手写工程文件里写成 "75" 这种字符串也能用。
+    stayFrames: normalizeOptionalStayFrames(source.stayFrames) ?? undefined,
     dialogue: {
       ...dialogue,
       text: typeof dialogue.text === "string" ? dialogue.text : "",
@@ -460,7 +473,14 @@ export const parseProjectText = (text: string): ParsedProject => {
   // 裸数组里没有 settings 段落 → 不动当前设置（旧工程打开后仍是用户上次的值）
   const settings = Array.isArray(data) ? null : data?.settings;
   if (settings && typeof settings === "object") {
-    parsed.settings = { stayFrames: normalizeStayFrames(settings.stayFrames) };
+    // 文件里没写 stayFrames（没设过）→ 保持 undefined，默认值继续跟随后端 config；
+    // 写了非法值才收敛到默认值，避免把脏数据带进工程。
+    parsed.settings = {
+      stayFrames:
+        settings.stayFrames === undefined
+          ? undefined
+          : normalizeStayFrames(settings.stayFrames),
+    };
   }
   return parsed;
 };

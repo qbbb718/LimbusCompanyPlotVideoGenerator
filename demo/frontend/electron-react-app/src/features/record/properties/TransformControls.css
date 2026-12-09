@@ -15,7 +15,7 @@
   flex: 0 0 85px;
   font-size: 13px;
   font-weight: 500;
-  color: #555;
+  color: var(--ui-text-2);
   text-align: right;
 }
 
@@ -23,7 +23,7 @@
   flex: 0 0 70px;
   width: 70px;
   padding: 5px 6px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 13px;
   text-align: center;
@@ -44,9 +44,9 @@
   flex: 0 0 auto;
   padding: 4px 10px;
   font-size: 12px;
-  color: #555;
-  background-color: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-2);
+  background-color: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
@@ -54,13 +54,13 @@
 }
 
 .transform-reset-btn:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-  background-color: #e6f4ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+  background-color: var(--ui-accent-soft);
 }
 
 .transform-reset-btn:active {
-  background-color: #d6ecff;
+  background-color: var(--ui-selected);
 }
 
 /*
@@ -77,22 +77,22 @@
   justify-content: center;
   font-size: 15px;
   line-height: 1;
-  color: #666;
-  background-color: #f5f5f5;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text-3);
+  background-color: var(--ui-bg);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 
 .transform-reset-icon-btn:hover {
-  color: #1890ff;
-  border-color: #1890ff;
-  background-color: #e6f4ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent);
+  background-color: var(--ui-accent-soft);
 }
 
 .transform-reset-icon-btn:active {
-  background-color: #d6ecff;
+  background-color: var(--ui-selected);
 }
 
 /* 控件下方的解释性小字（背景位置不设上下限等） */
@@ -100,5 +100,5 @@
   margin: 0 0 10px;
   font-size: 12px;
   line-height: 1.6;
-  color: #888;
+  color: var(--ui-text-4);
 }

@@ -23,6 +23,18 @@ public class Record {
     private int durationFrames; // 持续时间（帧数）
     private Dialogue dialogue; // 文本对话内容
     /**
+     * 单条记录的「结尾停留帧数」（可空）。
+     *
+     * <p>语义：语音与动画都播完之后，本条记录还要再多停多少帧。
+     * {@code null} = 没有单独设置，跟随工程级设置（导出 / 时长请求里的 {@code stayFrames}，
+     * 缺省 {@link com.lbc_plot.config.ProjectConfig#DEFAULT_STAY_FRAMES}）。
+     *
+     * <p>必须随记录一起序列化：导出时记录是请求体的一部分，JSON 里没有它，后端只会用工程级值，
+     * 用户在「文本」页给单条记录调的停留时长就丢了（与 camera / effects 同理）。
+     * 生效处见 {@link com.lbc_plot.common.util.RecordDurationCalculator#effectiveStayFrames}。
+     */
+    private Integer stayFrames;
+    /**
      * 摄像机（每条记录一个）。
      *
      * <p>要随记录一起序列化：出片时记录是作为请求体发给后端的，JSON 里没有 camera
@@ -85,6 +97,26 @@ public class Record {
 
     public void setDurationFrames(int durationFrames) {
         this.durationFrames = durationFrames;
+        this.isDirty = true;
+    }
+
+    /**
+     * 本条记录的结尾停留帧数；{@code null} = 跟随工程级设置。
+     *
+     * @return 停留帧数（可能为 null）
+     */
+    @JsonProperty("stayFrames")
+    public Integer getStayFrames() {
+        return stayFrames;
+    }
+
+    /**
+     * 设置本条记录的结尾停留帧数（{@code null} = 恢复跟随工程级设置）。
+     *
+     * @param stayFrames 停留帧数
+     */
+    public void setStayFrames(Integer stayFrames) {
+        this.stayFrames = stayFrames;
         this.isDirty = true;
     }
 
@@ -313,6 +345,16 @@ public class Record {
         @JsonIgnore
         private BufferedImage preImage; // 图片不序列化
 
+        /**
+         * 单条记录的结尾停留帧数（{@code null} = 跟随工程级设置）。
+         *
+         * <p>反序列化走的是这个 Builder（见类上的 {@code @JsonDeserialize}），
+         * 所以这里必须有同名字段，否则请求体里的 {@code stayFrames} 会被丢掉，
+         * 后端只会用工程级值渲染。
+         */
+        @JsonProperty
+        private Integer stayFrames;
+
         public Builder() {
         }
 
@@ -381,10 +423,19 @@ public class Record {
             return this;
         }
 
+        /** 单条记录的结尾停留帧数（{@code null} = 跟随工程级设置） */
+        public Builder stayFrames(Integer stayFrames) {
+            this.stayFrames = stayFrames;
+            return this;
+        }
+
         public Record build() {
-            return new Record(uuid, dialogue, camera,
+            Record record = new Record(uuid, dialogue, camera,
                     bg, chars, tempImages, effects, audioCommands,
                     isDirty, preImage);
+            // 直接赋字段而不是走 setter：构造阶段不该再"标脏"一次（isDirty 由 builder 自己决定）
+            record.stayFrames = this.stayFrames;
+            return record;
         }
     }
 }

@@ -119,11 +119,10 @@ const CameraPresets: React.FC<CameraPresetsProps> = ({
     updateRecord(selectedRecordIndex, { ...selectedRecord, effects: next });
 
   return (
-    <section className="camera-presets" aria-label="摄像机预设">
-      <h5>预设</h5>
+    <section className="camera-presets camera-section" aria-label="摄像机预设">
+      <h5 className="camera-section-title">预设</h5>
       <p className="camera-section-hint">
-        镜头层的动态效果，可与「运镜」叠加。勾选即启用，取消勾选会删掉这一条；
-        想看效果点预览顶部的「▶ 播放」。
+        可与「运镜」叠加；勾选启用、取消删除。看效果点预览「▶ 播放」。
       </p>
 
       {presets.length === 0 ? (

@@ -1,0 +1,289 @@
+/* ===== 「全局设置」页签（剧情编辑 → 属性 → 全局设置） =====
+ *
+ * <p>和「文本」页签同一套做法：只用面板自己的 .global-* 类名，**不套全局 .form-group**。
+ * Settings.css 里 `.form-group` 是"90px 标签 + 横排"，借用过来会被它改成居中错位的布局；
+ * 这里每个字段都是"标签在上、控件在下"，自己决定排几列。
+ *
+ * <p>紧凑 + 自适应都靠 CSS Grid 的 auto-fit：宽面板里同组字段并排
+ * （项目信息 3 列、速度 / 时长 2 列、三档音量 3 列），面板拖到最窄 300px 时自动退成一列；
+ * 输入控件统一 box-sizing: border-box，不会被面板宽度裁掉。
+ */
+
+.global-properties {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 外层 .property-content 已经有 15px 内边距，这里再加一层会让面板显得很空 */
+  padding: 0;
+  min-width: 0;
+}
+
+.global-properties h4 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ui-text);
+}
+
+/* ===== 行 / 字段 ===== */
+
+/* 一行放几个字段：宽度够就并排（每格至少 150px），不够就整块换到下一行 */
+.global-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+/* 速度 + 结尾停留：两块都比普通字段宽，放不下就上下排 */
+.global-row-split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.global-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.global-field > label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-text-3);
+  white-space: nowrap;
+}
+
+/* ===== 输入控件 ===== */
+
+.global-field input:not([type="range"]),
+.global-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+}
+
+.global-field input:not([type="range"]):focus-visible,
+.global-field select:focus-visible {
+  border-color: var(--ui-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
+}
+
+/* 结尾停留：数值框只占需要的一小段，右边跟单位"帧" */
+.global-number-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.global-field input.global-number-input {
+  flex: 0 0 88px;
+  width: 88px;
+  min-width: 0;
+  text-align: center;
+}
+
+.global-unit {
+  font-size: 11px;
+  color: var(--ui-text-4);
+  white-space: nowrap;
+}
+
+/* ===== 滑块行：滑块 + 数值 / ±1 按钮 ===== */
+
+.global-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  min-width: 0;
+}
+
+.global-slider-row input[type="range"] {
+  flex: 1 1 60px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--ui-accent-text);
+  cursor: pointer;
+}
+
+/* 音量百分比 / 速度档位：定宽右对齐，拖动时数字不会带着滑块抖 */
+.global-slider-value {
+  flex: 0 0 auto;
+  min-width: 34px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-text-2);
+  white-space: nowrap;
+}
+
+/* ===== 文字显示速度（全局）的「−1 / +1」按钮 =====
+ *
+ * 它们改的是"每条记录自己的档位"（相对 ±1），与滑块的"统一设成某一档"不同，
+ * 所以滑块旁边的数字不会跟着动 —— 结果全部写在下面的提示条里。
+ * 到边界时**不禁用**按钮：禁用就点不出任何反馈，用户会以为界面坏了
+ * （见 GlobalProperties.handleTextSpeedStep）。 */
+.global-step-button {
+  flex: 0 0 auto;
+  min-width: 32px;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-accent-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-accent-border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.global-step-button:hover {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent);
+}
+
+.global-step-button:active {
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
+  color: #fff;
+}
+
+.global-step-button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* ===== 说明文字 ===== */
+
+.global-properties .global-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ui-text-4);
+}
+
+/* ===== 每次「−1 / +1」之后的提示条 =====
+ * 提示节点带自增 key，所以"连按同一个按钮"也会重新挂载、重新闪两下；
+ * 闪两下是为了连按时更像"果然又记到了一次"，而不是一帧没看清就没了。
+ * 外圈脉冲色跟着提示类型走（--feedback-pulse），绿色提示不会套一圈蓝光。 */
+.global-properties .speed-step-feedback {
+  --feedback-pulse: rgba(82, 196, 26, 0.45);
+  margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border-left: 3px solid var(--ui-success-border);
+  background-color: var(--ui-success-soft);
+  color: var(--ui-success-text);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-all;
+  animation: speed-step-feedback-flash 1.6s ease-out;
+}
+
+/* 已经到边界、记录没有变化：换成提醒色，与"真的改了"区分开 */
+.global-properties .speed-step-feedback-limit {
+  --feedback-pulse: rgba(250, 140, 22, 0.5);
+  border-left-color: #fa8c16;
+  background-color: var(--ui-warning-soft);
+  color: var(--ui-warning-text);
+}
+
+@keyframes speed-step-feedback-flash {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    box-shadow: 0 0 0 0 var(--feedback-pulse);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+    box-shadow: 0 0 0 3px var(--feedback-pulse);
+  }
+  22% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--feedback-pulse);
+  }
+  34% {
+    box-shadow: 0 0 0 3px var(--feedback-pulse);
+  }
+  46% {
+    box-shadow: 0 0 0 0 rgba(24, 144, 255, 0);
+  }
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(24, 144, 255, 0);
+  }
+}
+
+/* ===== 从「文本」页签的"⚙️ 全局显示速度设置"跳过来时的高亮 ===== */
+.global-properties .global-speed-group {
+  padding: 4px;
+  margin: -4px;
+  border-radius: 6px;
+}
+
+.global-properties .global-speed-group.highlight {
+  animation: text-speed-flash 1.6s ease-out;
+}
+
+@keyframes text-speed-flash {
+  0% {
+    background-color: var(--ui-accent-soft);
+    box-shadow: inset 0 0 0 2px #1890ff;
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px rgba(24, 144, 255, 0);
+  }
+}
+
+/* ===== 输出路径：输入框 + 浏览按钮 ===== */
+
+.global-path-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.global-field .global-path-row input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.global-path-row button {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--ui-accent-solid);
+  border: 1px solid var(--ui-accent);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.global-path-row button:hover {
+  background: var(--ui-accent-solid-hover);
+  border-color: var(--ui-accent-hover);
+}
+
+.global-path-row button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}

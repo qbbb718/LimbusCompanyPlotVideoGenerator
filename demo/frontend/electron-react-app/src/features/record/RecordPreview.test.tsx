@@ -14,10 +14,16 @@ import RecordPreview from "./RecordPreview";
 import ApiService from "@services/ApiService";
 import { useCameraEditor } from "./preview/useCameraEditor";
 
+/**
+ * 一条"什么都不会动"的记录：**空台词**（没有打字动画）+ 没有立绘动画 / 运镜 / 摇动。
+ *
+ * <p>注意台词不能写成"台词"：从「播放预览也会画台词打字」之后，只要台词超过 1 帧
+ * 也算"可播内容"，这条 fixture 就不再是"没得播"了。
+ */
 const baseRecord = (patch: Record<string, any> = {}): any => ({
   uuid: "r1",
   durationFrames: 30,
-  dialogue: { text: "台词", speakerName: "旁白" },
+  dialogue: { text: "", speakerName: "旁白" },
   bg: [],
   chars: [],
   tempImages: [],
@@ -256,9 +262,9 @@ const clickTimelineRow = (index: number) => {
   fireEvent.click(screen.getByTitle(new RegExp(`^#${index + 1} `)));
 };
 
-/** 没有动画的记录（换行目标） */
+/** 没有动画、也没有台词的记录（换行目标） */
 const plainRecord = (uuid = "r2"): any =>
-  baseRecord({ uuid, dialogue: { text: "第二句", speakerName: "旁白" } });
+  baseRecord({ uuid, dialogue: { text: "", speakerName: "旁白" } });
 
 /** 有动画的记录（换行目标） */
 const otherAnimatedRecord = (): any => {

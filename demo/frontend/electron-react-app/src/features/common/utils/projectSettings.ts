@@ -7,8 +7,10 @@
  * 1. 视频尺寸候选项（两边的"视频尺寸"下拉共用同一份列表）；
  * 2. "输出路径"的目录选择对话框（Electron 原生对话框，浏览器环境退化为输入框）；
  * 3. 剧情类型 → 后端 plot 布尔值的换算；
- * 4. 文字显示速度的取值范围与"全局速度 → 所有记录"的换算（"文本"页签的
- *    "显示速度"与"全局设置"页签的"文字显示速度（全局）"共用同一套档位）。
+ * 4. 文字显示速度的取值范围与两种改法（"文本"页签的"显示速度"与"全局设置"页签的
+ *    "文字显示速度（全局）"共用同一套档位）：
+ *    - `withGlobalTextSpeed`：滑块那种**绝对**改法，把所有记录统一设成同一个值；
+ *    - `stepRecordTextSpeeds`：「−1 / +1」按钮那种**相对**改法，每条记录各自加减一档。
  *
  * 这里不持有 React 状态，方便单独测试。
  */
@@ -106,14 +108,63 @@ export const normalizeTextSpeed = (
   return Math.min(TEXT_SPEED_MAX, Math.max(TEXT_SPEED_MIN, stepped));
 };
 
-/* ==================== 结尾停留帧数（工程级） ==================== */
+/** ±1 步进撞到的边界：“min” = 已经最慢、“max” = 已经最快、null = 正常走了一档 */
+export type TextSpeedBoundary = "min" | "max" | null;
+
+/** 一次文字速度步进的结果（见 {@link stepTextSpeed}） */
+export interface TextSpeedStepResult {
+  /** 步进前的档位（已归一化） */
+  current: number;
+  /** 步进后的档位（已夹在 [TEXT_SPEED_MIN, TEXT_SPEED_MAX] 之间） */
+  next: number;
+  /** 实际变化了几档：被边界挡住时是 0 */
+  delta: number;
+  /** 撞到哪一端；正常步进时为 null */
+  boundary: TextSpeedBoundary;
+}
+
+/**
+ * @function 全局文字显示速度 ±N 档（“全局设置”里的“全局文字速度 -1 / +1”按钮）
+ *
+ * <p>按钮的含义是“本工程所有记录的文字速度一起调一档”，所以这里只负责算出**新档位**，
+ * 覆盖记录仍然交给 {@link withGlobalTextSpeed}（与滑块完全同一条路径）。
+ *
+ * <p>边界不越界：已经最慢 / 最快时 `next === current`，并由 `boundary` 说明撞的是哪一端 ——
+ * 调用方据此提示“已经到头了”，而不是悄悄什么都不做：用户连按同一个按钮时，
+ * 界面必须每次都给出反馈（见 GlobalProperties 的提示条）。
+ *
+ * @param value 当前档位（旧工程里可能是字符串 / 越界值，先归一化）
+ * @param delta 步进档数（一般是 +1 / -1）
+ * @param fallback 完全取不到档位时的兜底值（与 normalizeTextSpeed 一致）
+ * @return 步进结果：新档位 + 是否撞边界
+ */
+export const stepTextSpeed = (
+  value: unknown,
+  delta: number,
+  fallback: number = DEFAULT_TEXT_SPEED,
+): TextSpeedStepResult => {
+  const current = normalizeTextSpeed(value, fallback);
+  const step = Number.isFinite(delta) ? Math.trunc(delta) : 0;
+  const desired = current + step;
+  const next = Math.min(TEXT_SPEED_MAX, Math.max(TEXT_SPEED_MIN, desired));
+  const boundary: TextSpeedBoundary =
+    desired > TEXT_SPEED_MAX ? "max" : desired < TEXT_SPEED_MIN ? "min" : null;
+
+  return { current, next, delta: next - current, boundary };
+};
+
+/* ==================== 结尾停留帧数（工程级 + 单条记录） ==================== */
 
 /**
  * 结尾停留帧数：每条记录说完/播完之后再多停多少帧。
  *
  * <p>它是**工程级**设置（不同作品节奏不同），随导出请求发给后端参与时长计算：
  * {@code 时长 = max(文字, 音频, 动画) + stayFrames}。默认值与后端
- * {@code ProjectConfig.DEFAULT_STAY_FRAMES} 保持一致（75 帧 = 2.5 秒 @30fps）。
+ * {@code ProjectConfig.DEFAULT_STAY_FRAMES} 保持一致（75 帧 = 2.5 秒 @30fps）；
+ * 运行时也能从后端 `GET /api/config/defaults` 读到（yml 改过时以那个为准）。
+ *
+ * <p>「文本」页还能给**单条记录**单独设一个（{@link Record.stayFrames}），
+ * 优先级见 {@link effectiveStayFrames}。
  */
 export const DEFAULT_STAY_FRAMES = 75;
 
@@ -137,6 +188,45 @@ export const normalizeStayFrames = (
   if (!Number.isFinite(numeric)) return fallback;
   return Math.min(STAY_FRAMES_MAX, Math.max(STAY_FRAMES_MIN, Math.round(numeric)));
 };
+
+/**
+ * @function 归一化**可空**的结尾停留帧数（单条记录的覆盖值用）
+ *
+ * <p>与 {@link normalizeStayFrames} 的区别：空 / 非法值返回 {@code null} 而不是兜底值 ——
+ * {@code null} 表示"这条记录没有单独设置"，要跟随工程级设置。数字照常收敛到 [0, 300]。
+ *
+ * @param value 任意来源的值（输入框字符串 / 工程文件 / 后端 JSON）
+ * @return 合法帧数；没有单独设置时 null
+ */
+export const normalizeOptionalStayFrames = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return null;
+  return Math.min(STAY_FRAMES_MAX, Math.max(STAY_FRAMES_MIN, Math.round(numeric)));
+};
+
+/**
+ * @function 取一条记录**实际生效**的结尾停留帧数
+ *
+ * <p>优先级（与后端 {@code RecordDurationCalculator.effectiveStayFrames} 完全一致）：</p>
+ * <ol>
+ *   <li>记录自己的 {@code stayFrames}（「文本」页给单条记录调的）；</li>
+ *   <li>工程级设置（「全局设置 → 结尾停留时长」）；</li>
+ *   <li>后端 config 的默认值（工程级设置缺失时）。</li>
+ * </ol>
+ *
+ * @param recordStayFrames  记录的覆盖值（可空）
+ * @param projectStayFrames 工程级设置（可空）
+ * @param fallback          两者都没有时的兜底帧数（一般是后端读到的默认值）
+ * @return 实际参与时长计算的帧数
+ */
+export const effectiveStayFrames = (
+  recordStayFrames: unknown,
+  projectStayFrames: unknown,
+  fallback: number = DEFAULT_STAY_FRAMES,
+): number =>
+  normalizeOptionalStayFrames(recordStayFrames) ??
+  normalizeStayFrames(projectStayFrames, fallback);
 
 /* ==================== 镜头自动跟随说话人（工程级） ==================== */
 
@@ -189,6 +279,71 @@ export const withGlobalTextSpeed = (records: Record[], speed: number): Record[] 
   }));
 };
 
+/** 一次「每条记录各自 ±1」的规划结果（见 {@link stepRecordTextSpeeds}） */
+export interface RecordTextSpeedStep {
+  /** 应用之后的记录数组（只替换真的改过的记录，没变的沿用原对象） */
+  records: Record[];
+  /** 这次真的变了档位的记录条数 */
+  changed: number;
+  /** 已经到顶 / 到底、这次没动的记录条数（changed + clamped === total） */
+  clamped: number;
+  /** 记录总数 */
+  total: number;
+}
+
+/** 提示条只需要这三个数（组件不必拿到整组新记录） */
+export type RecordTextSpeedStepSummary = Pick<
+  RecordTextSpeedStep,
+  "changed" | "clamped" | "total"
+>;
+
+/**
+ * @function 把**每条记录各自的**文字速度调 delta 档（"全局设置"里的「−1 / +1」按钮）
+ *
+ * <p>与 {@link withGlobalTextSpeed} 的区别是"相对"与"绝对"：</p>
+ * <ul>
+ *   <li>滑块（`withGlobalTextSpeed`）= 把所有记录统一设成**同一个值**；</li>
+ *   <li>这里的 +1 / -1 = 在每条记录**自己的**档位上加 / 减，互不影响，也不越过 1 / 6。</li>
+ * </ul>
+ *
+ * <p>例：三条记录 1 / 3 / 4 → +1 得 2 / 4 / 5；-1 得 1 / 2 / 3（1 已经在下限，保持不动）。</p>
+ *
+ * <p>到边界的记录原样返回（连对象都不换，避免无谓重渲染），只有真的变了档位的记录才标脏 ——
+ * 没变就不该让工程变成"有未保存改动"。</p>
+ *
+ * @param records 当前工程的全部记录
+ * @param delta   步进档数（一般是 ±1）
+ * @return 新记录数组 + 变了几条 / 几条被边界挡住 / 总共几条
+ */
+export const stepRecordTextSpeeds = (
+  records: Record[] | null | undefined,
+  delta: number,
+): RecordTextSpeedStep => {
+  const step = Number.isFinite(delta) ? Math.trunc(delta) : 0;
+  const source = records || [];
+  let changed = 0;
+  let clamped = 0;
+
+  const next = source.map((record) => {
+    const before = normalizeTextSpeed(record?.dialogue?.speed);
+    const after = stepTextSpeed(before, step).next;
+    if (after === before) {
+      // 已经到顶 / 到底（或 step 为 0）：这条不动
+      clamped += 1;
+      return record;
+    }
+    changed += 1;
+    return {
+      ...record,
+      dialogue: { ...record.dialogue, speed: after },
+      // 记录内容被改过，标脏（与在"文本"页里单条改速度的效果一致）
+      isDirty: true,
+    };
+  });
+
+  return { records: next, changed, clamped, total: source.length };
+};
+
 /**
  * @function 弹出"选择输出目录"对话框
  *
@@ -198,8 +353,7 @@ export const withGlobalTextSpeed = (records: Record[], speed: number): Record[] 
  * @param currentPath 当前输出路径，浏览器 prompt 时作为默认值
  * @return 选中的目录；用户取消时返回 null
  * @throws 对话框调用失败时抛出错误（调用方提示用户手动输入路径）
- */
-export const pickOutputDirectory = async (
+ */export const pickOutputDirectory = async (
   currentPath?: string,
 ): Promise<string | null> => {
   const api: any = typeof window !== "undefined" ? (window as any).electronAPI : null;

@@ -124,6 +124,12 @@ beforeEach(() => {
     frameRate: 30,
   });
   jest.spyOn(ApiService, "getCharacters").mockResolvedValue([]);
+  // 运行时默认值（结尾停留帧数等）：单测里固定返回，避免真的打后端
+  jest.spyOn(ApiService, "getConfigDefaults").mockResolvedValue({
+    defaultStayFrames: 75,
+    defaultDialogueSpeed: 3,
+    frameRate: 30,
+  });
   (URL as unknown as { revokeObjectURL: (url: string) => void }).revokeObjectURL =
     jest.fn();
 });

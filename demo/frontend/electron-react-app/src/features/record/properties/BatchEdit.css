@@ -19,9 +19,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border: 1px solid #91caff;
+  border: 1px solid var(--ui-accent-border);
   border-radius: 6px;
-  background: #f0f8ff;
+  background: var(--ui-accent-faint);
 }
 
 .batch-edit-head {
@@ -39,14 +39,14 @@
   font-size: 12px;
   font-weight: 600;
   color: #fff;
-  background: #1890ff;
+  background: var(--ui-accent-solid);
   white-space: nowrap;
 }
 
 .batch-edit-count {
   font-size: 13px;
   font-weight: 600;
-  color: #0050b3;
+  color: var(--ui-accent-strong);
   white-space: nowrap;
 }
 
@@ -55,9 +55,9 @@
   margin-left: auto;
   padding: 4px 10px;
   font-size: 12px;
-  color: #096dd9;
-  background: #fff;
-  border: 1px solid #91caff;
+  color: var(--ui-accent-strong);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-accent-border);
   border-radius: 4px;
   white-space: nowrap;
   cursor: pointer;
@@ -65,15 +65,15 @@
 
 .batch-edit-exit:hover {
   color: #fff;
-  background: #1890ff;
-  border-color: #1890ff;
+  background: var(--ui-accent-solid);
+  border-color: var(--ui-accent);
 }
 
 .batch-edit-hint {
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: #595959;
+  color: var(--ui-text-2);
 }
 
 /* 跳过提示（自由文本没有说话人名片）用警示色，别让人以为改动丢了 */
@@ -81,7 +81,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: #b26a00;
+  color: var(--ui-warning-text);
 }
 
 /* 操作结果反馈 */
@@ -94,15 +94,15 @@
 }
 
 .batch-edit-status.success {
-  color: #237804;
-  background: #f6ffed;
-  border: 1px solid #b7eb8f;
+  color: var(--ui-success-text);
+  background: var(--ui-success-soft);
+  border: 1px solid var(--ui-success-border);
 }
 
 .batch-edit-status.info {
-  color: #595959;
-  background: #fafafa;
-  border: 1px solid #e0e0e0;
+  color: var(--ui-text-2);
+  background: var(--ui-surface-alt);
+  border: 1px solid var(--ui-border-subtle);
 }
 
 /* ===== 一行"字段 + 输入 + 应用" ===== */
@@ -116,7 +116,7 @@
 .batch-edit-field > label,
 .batch-edit-field-label {
   font-weight: 500;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .batch-edit-row {
@@ -132,7 +132,7 @@
   flex: 1 1 160px;
   min-width: 0;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 14px;
   font-family: inherit;
@@ -147,7 +147,7 @@
 .batch-edit-row input[type="range"] {
   flex: 1 1 120px;
   min-width: 0;
-  accent-color: #1890ff;
+  accent-color: var(--ui-accent-text);
 }
 
 /* 应用按钮：只有真的能改什么的时候才亮 */
@@ -156,28 +156,28 @@
   padding: 7px 12px;
   font-size: 13px;
   color: #fff;
-  background: #1890ff;
-  border: 1px solid #1890ff;
+  background: var(--ui-accent-solid);
+  border: 1px solid var(--ui-accent);
   border-radius: 4px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .batch-edit-apply:hover:not(:disabled) {
-  background: #40a9ff;
-  border-color: #40a9ff;
+  background: var(--ui-accent-solid-hover);
+  border-color: var(--ui-accent-hover);
 }
 
 .batch-edit-apply:disabled {
   color: #bfbfbf;
-  background: #f5f5f5;
-  border-color: #d9d9d9;
+  background: var(--ui-bg);
+  border-color: var(--ui-border);
   cursor: not-allowed;
 }
 
 .batch-edit-value {
   font-weight: 600;
-  color: #1890ff;
+  color: var(--ui-accent-text);
   white-space: nowrap;
 }
 
@@ -185,7 +185,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.6;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 /* 说明文字里的文字链接式按钮（"全局显示速度设置"）：不额外占一行 */
@@ -193,7 +193,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #1890ff;
+  color: var(--ui-accent-text);
   font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
@@ -203,11 +203,11 @@
 }
 
 .batch-edit-link:hover {
-  color: #40a9ff;
+  color: var(--ui-accent-hover);
 }
 
 .batch-edit-link:focus-visible {
-  outline: 2px solid #91d5ff;
+  outline: 2px solid var(--ui-accent-border);
   outline-offset: 2px;
   border-radius: 3px;
 }
@@ -227,7 +227,7 @@
   gap: 4px;
   font-size: 13px;
   font-weight: 400;
-  color: #333;
+  color: var(--ui-text);
   cursor: pointer;
   user-select: none;
 }
@@ -237,7 +237,7 @@
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: #1890ff;
+  accent-color: var(--ui-accent-text);
   cursor: pointer;
 }
 
@@ -246,9 +246,9 @@
   margin: 6px 0 0 24px;
   font-size: 12px;
   line-height: 1.6;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .batch-effect-state.mixed {
-  color: #d48806;
+  color: var(--ui-warning-text);
 }

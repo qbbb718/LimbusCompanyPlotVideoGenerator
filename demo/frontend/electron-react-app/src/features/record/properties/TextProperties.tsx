@@ -15,9 +15,13 @@ import {
   ScreenColorPickerButton,
 } from "@features/common/components/ColorPickerControls";
 import {
+  DEFAULT_STAY_FRAMES,
+  STAY_FRAMES_MAX,
+  STAY_FRAMES_MIN,
   TEXT_SPEED_MAX,
   TEXT_SPEED_MIN,
   TEXT_SPEED_STEP,
+  normalizeOptionalStayFrames,
   normalizeTextSpeed,
 } from "@features/common/utils/projectSettings";
 import CharacterSelect, {
@@ -42,6 +46,12 @@ interface TextPropertiesProps {
    * "文字显示速度（全局）"滑块（不传时不渲染该链接）。
    */
   onOpenGlobalSpeed?: () => void;
+  /**
+   * 本条记录没有单独设置「结尾停留」时，实际会用到的帧数
+   * （= 工程级设置，缺省取自后端 config 的 `defaultStayFrames`）。
+   * 只用于输入框的占位与说明文字，不写回记录。
+   */
+  defaultStayFrames?: number;
   /**
    * 从预览里点中「对话框 / 角色名片 / 地点牌」后下发的定位请求：
    * 按 `field` 滚到「对话内容 / 说话人 / 场景」并闪一下。
@@ -85,6 +95,7 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
   videoWidth,
   videoHeight,
   onOpenGlobalSpeed,
+  defaultStayFrames = DEFAULT_STAY_FRAMES,
   focusRequest,
 }) => {
   const [characters, setCharacters] = useState<MyCharacter[]>([]);
@@ -99,6 +110,8 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
   const [freeTextFontSizeInput, setFreeTextFontSizeInput] = useState<
     string | null
   >(null);
+  // "结尾停留（帧）"输入框草稿：允许暂时为空（= 跟随全局），避免输入过程被强制回填
+  const [stayFramesInput, setStayFramesInput] = useState<string | null>(null);
 
   const colorControlRef = useRef<HTMLDivElement | null>(null);
   const commitColorRef = useRef<() => void>(() => {});
@@ -144,6 +157,9 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
   // 对话内容支持换行：提示里显示当前行数 / 字数（去掉末尾空白后再数，与后端保存口径一致）
   const dialogueStats = dialogueTextStats(dialogue.text);
 
+  // 本条记录自己的「结尾停留帧数」：null = 没有单独设置（跟随全局设置）
+  const stayFramesOverride = normalizeOptionalStayFrames(selectedRecord.stayFrames);
+
   // 旁白：说话人不上屏（即使 speakerC 里残留角色），也不显示阵营与说话人名字输入框。
   // 判断必须与后端 Dialogue.isNarrator() 一致（按 speakerName），不能只看 speakerC。
   const isNarrator =
@@ -180,6 +196,7 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
     setFreeTextXInput(null);
     setFreeTextYInput(null);
     setFreeTextFontSizeInput(null);
+    setStayFramesInput(null);
   }, [selectedRecordIndex, isFreeText]);
 
   // 点击取色器面板以外的区域：提交颜色更改并自动关闭
@@ -412,6 +429,30 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
     }
   };
 
+  /**
+   * 结尾停留（本条记录）输入框。
+   *
+   * <p>能解析成帧数就立即写回记录（预览时长会跟着变）；清空 = 去掉本条记录的覆盖值，
+   * 改回跟随「全局设置」。中间态（"-" / 只输入了符号）先不改记录，保留草稿。
+   * 写的是 {@code record.stayFrames}（不是 dialogue），后端按"记录自己的 > 工程级"解析。
+   */
+  const handleStayFramesInput = (raw: string) => {
+    setStayFramesInput(raw);
+    if (raw.trim() === "") {
+      updateRecord(selectedRecordIndex, { ...selectedRecord, stayFrames: undefined });
+      return;
+    }
+    const parsed = normalizeOptionalStayFrames(raw);
+    if (parsed === null) return;
+    updateRecord(selectedRecordIndex, { ...selectedRecord, stayFrames: parsed });
+  };
+
+  /** 去掉本条记录的「结尾停留」覆盖值：改回跟随「全局设置」 */
+  const clearStayFramesOverride = () => {
+    setStayFramesInput(null);
+    updateRecord(selectedRecordIndex, { ...selectedRecord, stayFrames: undefined });
+  };
+
   const handleFontSizeSlider = (raw: string) => {
     const parsed = parseInt(raw, 10);
     if (!Number.isFinite(parsed)) return;
@@ -421,13 +462,16 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
 
   return (
     <div className="text-properties">
-      <div className="form-row">
+      {/*
+        说话人 + 阵营 / 文本样式。
+        这两块用面板自己的 .text-field，**不套全局 .form-group**：那套类名同时被
+        「设置」页用着（`.form-group` 在 Settings.css 里是"90px 标签 + 横排"），
+        借过来会被对方的规则改成居中错位的布局，窄面板下还会互相挤压（见 TextProperties.css 顶部说明）。
+      */}
+      <div className="text-row">
         <div
           ref={speakerBlockRef}
-          className={
-            (isNarrator ? "form-group full-width" : "form-group half-width") +
-            flashClass("speaker")
-          }
+          className={"text-field" + flashClass("speaker")}
         >
           <label>说话人</label>
           <CharacterSelect
@@ -444,22 +488,21 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
               type="text"
               value={dialogue.speakerName}
               onChange={(e) => updateDialogue("speakerName", e.target.value)}
-              placeholder="或手动输入说话人名称"
-              style={{ marginTop: 4 }}
+              placeholder="或手动输入名字（临时名片）"
+              aria-label="说话人名称"
             />
           )}
           {isFreeText && (
-            <div className="free-text-hint">
-              以旁白字体显示，字号 / 颜色 / 位置在下方调。
-            </div>
+            <p className="text-hint">以旁白字体显示；样式、颜色、位置在下方调。</p>
           )}
         </div>
+
         {!isNarrator && (
-          <div className="form-group half-width">
+          <div className="text-field">
             {isFreeText ? (
               <>
                 <label>文本样式</label>
-                <div className="free-text-options">
+                <div className="text-check-row">
                   <label>
                     <input
                       type="checkbox"
@@ -489,12 +532,14 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
                     隐藏UI
                   </label>
                 </div>
-                <div className="free-text-color" ref={colorControlRef}>
-                  <span className="free-text-color-label">文字颜色</span>
-                  <div className="free-text-color-control">
+
+                {/* 文字颜色：色块打开取色器，右侧可直接填十六进制或吸管取色 */}
+                <div className="text-color" ref={colorControlRef}>
+                  <div className="text-color-row">
+                    <span className="text-color-label">颜色</span>
                     <button
                       type="button"
-                      className="free-text-color-swatch"
+                      className="text-color-swatch"
                       style={{ backgroundColor: displayColor }}
                       title="打开颜色面板"
                       aria-label="打开颜色面板"
@@ -507,7 +552,7 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
                       }}
                     />
                     <HexColorInput
-                      className="free-text-color-hex-input"
+                      className="text-color-hex"
                       value={displayColor}
                       onCommit={applyFreeTextColor}
                       ariaLabel="文字颜色的十六进制编码"
@@ -518,16 +563,13 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
                       title="屏幕取色：吸取屏幕上任意位置的颜色（包括软件窗口以外）"
                     />
                   </div>
-                  <div className="free-text-color-hint">
-                    可输入十六进制，或点吸管取色。
-                  </div>
                   {showColorPicker && (
-                    <div className="free-text-color-popover">
+                    <div className="text-color-popover">
                       <HexColorPicker
                         color={displayColor}
                         onChange={(color) => setColorDraft(color)}
                       />
-                      <div className="free-text-color-actions">
+                      <div className="text-color-actions">
                         <button
                           type="button"
                           onClick={() => {
@@ -562,15 +604,9 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
         )}
       </div>
 
-      {!isFreeText && !isNarrator && (
-        <div className="character-edit-hint">
-          可输入文字临时修改角色名与阵营
-        </div>
-      )}
-
       <div
         ref={dialogueBlockRef}
-        className={"form-group" + flashClass("dialogue")}
+        className={"text-field" + flashClass("dialogue")}
       >
         <label>对话内容</label>
         {/* 台词支持换行：Enter 换行，预览图与成片都会按换行分段（后端 TextLineBreaker 排版）。
@@ -578,70 +614,79 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
         <textarea
           value={dialogue.text}
           onChange={(e) => updateDialogue("text", e.target.value)}
-          rows={5}
+          rows={4}
           aria-label="对话内容"
           placeholder="输入台词；按 Enter 换行"
         />
-        <div className="dialogue-text-hint">
+        <p className="text-hint">
           支持换行：Enter 换行，预览与成片按换行分段
           {dialogueStats.chars > 0 &&
             `（共 ${dialogueStats.lines} 行 / ${dialogueStats.chars} 字）`}
-        </div>
+        </p>
       </div>
 
       {isFreeText && (
-        <div className="free-text-controls-row">
+        <div className="text-row">
           {/* 字号 */}
-          <div className="form-group free-text-font-size">
-            <label>文字字号</label>
-            <div className="free-text-axis-row">
+          <div className="text-field">
+            <div className="text-field-head">
+              <label>文字字号</label>
+            </div>
+            <div className="text-axis-row">
               <input
                 type="number"
-                className="free-text-axis-input"
+                className="text-axis-input"
                 min={FREE_TEXT_FONT_SIZE_MIN}
                 max={FREE_TEXT_FONT_SIZE_MAX}
                 value={freeTextFontSizeInput ?? String(freeTextFontSize)}
                 onChange={(e) => handleFontSizeInput(e.target.value)}
                 onBlur={() => setFreeTextFontSizeInput(null)}
+                aria-label="文字字号"
               />
               <input
                 type="range"
-                className="free-text-axis-slider"
+                className="text-slider"
                 min={FREE_TEXT_FONT_SIZE_MIN}
                 max={FREE_TEXT_FONT_SIZE_MAX}
                 step={1}
                 value={freeTextFontSize}
+                aria-label="文字字号滑块"
                 onChange={(e) => handleFontSizeSlider(e.target.value)}
               />
             </div>
-            <div className="free-text-position-hint">
-              单位：设计画布像素（1080p），默认 {DEFAULT_FREE_TEXT_FONT_SIZE}
-            </div>
+            <p className="text-hint">
+              设计画布像素（1080p），默认 {DEFAULT_FREE_TEXT_FONT_SIZE}
+            </p>
           </div>
 
           {/* 位置 */}
-          <div className="form-group free-text-position">
-            <label>文字位置</label>
-            <div className="free-text-axis-row">
-              <span className="free-text-axis-label">X</span>
+          <div className="text-field">
+            <div className="text-field-head">
+              <label>文字位置</label>
+              <span className="text-field-note">以画面中心为原点</span>
+            </div>
+            <div className="text-axis-row">
+              <span className="text-axis-label">X</span>
               <input
                 type="number"
-                className="free-text-axis-input"
+                className="text-axis-input"
                 value={freeTextXInput ?? String(freeTextUiX)}
                 onChange={(e) => handlePositionInput("x", e.target.value)}
                 onBlur={() => setFreeTextXInput(null)}
+                aria-label="文字位置 X"
               />
               <input
                 type="range"
-                className="free-text-axis-slider"
+                className="text-slider"
                 min={-Math.round(uiWidth / 2)}
                 max={Math.round(uiWidth / 2)}
                 value={freeTextUiX}
+                aria-label="文字位置 X 滑块"
                 onChange={(e) => handlePositionSlider("x", e.target.value)}
               />
               <button
                 type="button"
-                className="free-text-axis-reset"
+                className="text-axis-reset"
                 title="X 坐标归零（回到画面水平中心）"
                 aria-label="X 坐标归零"
                 onClick={() => resetFreeTextPosition("x")}
@@ -649,26 +694,28 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
                 ↺
               </button>
             </div>
-            <div className="free-text-axis-row">
-              <span className="free-text-axis-label">Y</span>
+            <div className="text-axis-row">
+              <span className="text-axis-label">Y</span>
               <input
                 type="number"
-                className="free-text-axis-input"
+                className="text-axis-input"
                 value={freeTextYInput ?? String(freeTextUiY)}
                 onChange={(e) => handlePositionInput("y", e.target.value)}
                 onBlur={() => setFreeTextYInput(null)}
+                aria-label="文字位置 Y"
               />
               <input
                 type="range"
-                className="free-text-axis-slider"
+                className="text-slider"
                 min={-Math.round(uiHeight / 2)}
                 max={Math.round(uiHeight / 2)}
                 value={freeTextUiY}
+                aria-label="文字位置 Y 滑块"
                 onChange={(e) => handlePositionSlider("y", e.target.value)}
               />
               <button
                 type="button"
-                className="free-text-axis-reset"
+                className="text-axis-reset"
                 title="Y 坐标归零（回到画面垂直中心）"
                 aria-label="Y 坐标归零"
                 onClick={() => resetFreeTextPosition("y")}
@@ -676,51 +723,100 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
                 ↺
               </button>
             </div>
-            <div className="free-text-position-hint">
-              以画面中心为原点（当前输出分辨率像素）。
-            </div>
           </div>
         </div>
       )}
 
-      
-
-
-      <div
-        ref={locationBlockRef}
-        className={"form-group" + flashClass("location")}
-      >
-        <label>场景</label>
-        <input
-          type="text"
-          value={dialogue.location}
-          onChange={(e) => updateDialogue("location", e.target.value)}
-        />
-      </div>
-      <div className="form-group">
-        <div className="form-label-row">
-          <label>显示速度</label>
+      {/*
+        「场景 / 显示速度 / 结尾停留」放同一行：都是"这条记录多长、长什么样"的短字段，
+        宽面板并排（一行看完），窄面板自动退成一列。
+      */}
+      <div className="text-row">
+        <div
+          ref={locationBlockRef}
+          className={"text-field" + flashClass("location")}
+        >
+          <label>场景</label>
+          <input
+            type="text"
+            value={dialogue.location}
+            onChange={(e) => updateDialogue("location", e.target.value)}
+            aria-label="场景"
+          />
         </div>
-        <input
-          type="range"
-          min={TEXT_SPEED_MIN}
-          max={TEXT_SPEED_MAX}
-          step={TEXT_SPEED_STEP}
-          value={normalizeTextSpeed(dialogue.speed)}
-          onChange={(e) => updateDialogue("speed", normalizeTextSpeed(e.target.value))}
-        />
-        
-        <div className="speed-indicator">{normalizeTextSpeed(dialogue.speed)}</div>
-        {onOpenGlobalSpeed && (
+        <div className="text-field">
+          <label htmlFor="text-speed">显示速度</label>
+          <div className="text-slider-row">
+            <input
+              id="text-speed"
+              type="range"
+              className="text-slider"
+              min={TEXT_SPEED_MIN}
+              max={TEXT_SPEED_MAX}
+              step={TEXT_SPEED_STEP}
+              value={normalizeTextSpeed(dialogue.speed)}
+              aria-label="文字显示速度"
+              onChange={(e) =>
+                updateDialogue("speed", normalizeTextSpeed(e.target.value))
+              }
+            />
+            <span className="text-field-value">
+              {normalizeTextSpeed(dialogue.speed)}
+            </span>
+          </div>
+          {onOpenGlobalSpeed && (
             <button
               type="button"
-              className="link-button"
+              className="text-link"
               onClick={onOpenGlobalSpeed}
               title="前往“全局设置”统一修改所有文本的显示速度"
             >
               ⚙️ 全局显示速度设置
             </button>
           )}
+        </div>
+
+        {/*
+          结尾停留（本条记录）：紧挨着"显示速度"，因为两者一起决定这条记录"看起来多长"。
+          留空 = 不覆盖，跟随「全局设置 → 结尾停留时长」（它的默认值来自后端 config）。
+        */}
+        <div className="text-field">
+          <div className="text-field-head">
+            <label htmlFor="text-stay-frames">结尾停留（帧）</label>
+            {stayFramesOverride !== null && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={clearStayFramesOverride}
+                title={`去掉本条记录的单独设置，改回跟随“全局设置”（当前 ${defaultStayFrames} 帧）`}
+              >
+                ↺ 跟随全局
+              </button>
+            )}
+          </div>
+          <input
+            id="text-stay-frames"
+            type="number"
+            className="text-number-input"
+            min={STAY_FRAMES_MIN}
+            max={STAY_FRAMES_MAX}
+            step={1}
+            value={
+              stayFramesInput ??
+              (stayFramesOverride === null ? "" : String(stayFramesOverride))
+            }
+            placeholder={String(defaultStayFrames)}
+            onChange={(e) => handleStayFramesInput(e.target.value)}
+            onBlur={() => setStayFramesInput(null)}
+            aria-label="结尾停留帧数"
+            title="语音与动画播完后，本条再多停这么多帧（30fps，75 帧 = 2.5 秒）"
+          />
+          <p className="text-hint">
+            {stayFramesOverride === null
+              ? `留空 = 跟随全局设置（${defaultStayFrames} 帧）。`
+              : `只对本条记录生效：多停 ${stayFramesOverride} 帧（全局是 ${defaultStayFrames} 帧）。`}
+          </p>
+        </div>
       </div>
     </div>
   );

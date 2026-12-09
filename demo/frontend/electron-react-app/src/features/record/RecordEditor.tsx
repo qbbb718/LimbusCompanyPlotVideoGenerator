@@ -28,8 +28,11 @@ import {
   normalizeCameraFollowSpeaker,
   plotOf,
   normalizeStayFrames,
+  stepRecordTextSpeeds,
   withGlobalTextSpeed,
+  type RecordTextSpeedStepSummary,
 } from "@features/common/utils/projectSettings";
+import { useRuntimeDefaults } from "@features/common/useRuntimeDefaults";
 import { askConfirm } from "@features/common/components/ConfirmDialog";
 import { generateUUID } from "./utils";
 import {
@@ -52,6 +55,7 @@ import {
   isIdentityCamera,
 } from "./preview/cameraView";
 import { autoFollowSpeaker } from "./preview/cameraFollow";
+import type { PreviewAudioMix } from "./preview/recordAudio";
 import { buildSceneImageMap } from "./preview/previewAssets";
 import { useImageSizes } from "./preview/useImageSizes";
 import { useCameraEditor } from "./preview/useCameraEditor";
@@ -211,6 +215,27 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
   const durationRecord = records?.[selectedRecordIndex] ?? records?.[0] ?? null;
 
   /**
+   * 后端 config 里的运行期默认值（结尾停留帧数等）。
+   *
+   * <p>为什么不在前端再抄一份常量：`project.defaultStayFrames` 可以在 application*.yml 里改，
+   * 抄一份就会"界面显示 75、成片按 90 渲"。读不到（后端没起）时 hook 自己回落
+   * 到与后端常量一致的兜底值，编辑照常可用。
+   */
+  const runtimeDefaults = useRuntimeDefaults();
+
+  /**
+   * 工程级的结尾停留帧数（生效值）。
+   *
+   * <p>工程设置里没写时用后端 config 的默认值，然后才轮流到前端镜像常量 —— 与后端
+   * {@code RecordDurationCalculator.effectiveStayFrames} 的"记录 > 工程级 > config 默认"一致。
+   * 「文本」页单条记录的覆盖值不在这里，由后端按记录自身字段优先。
+   */
+  const projectStayFrames = normalizeStayFrames(
+    projectSettings.stayFrames,
+    runtimeDefaults.defaultStayFrames,
+  );
+
+  /**
    * 当前记录的时长（后端准数）。
    *
    * <p>提到这里请求一次、两处共用：预览播放头要总帧数，关键帧时间轴要
@@ -219,12 +244,37 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
   const durationInfo = useRecordDuration(
     durationRecord,
     plotOf(projectSettings),
-    normalizeStayFrames(projectSettings.stayFrames),
+    projectStayFrames,
   );
   /** 一句台词"自己的"长度（不含结尾停留）：关键帧动画默认按它铺满 */
   const lineFrames = Math.max(
     durationInfo.breakdown?.audioFrames ?? 0,
     durationInfo.breakdown?.textFrames ?? 0,
+  );
+
+  /**
+   * 预览声音的音量（「全局设置」里的三个音量 + 设置页的类型增益）。
+   *
+   * <p>预览播放会真的放 BGM / 语音 / 音效，音量在 `RecordPreview` 里按后端的公式
+   * （用户音量 × 类型增益）换算；这里只负责把工程设置传下去。
+   */
+  const previewAudioMix: PreviewAudioMix = useMemo(
+    () => ({
+      bgmVolume: projectSettings.bgmVolume,
+      voiceVolume: projectSettings.voiceVolume,
+      sfxVolume: projectSettings.sfxVolume,
+      bgmGain: projectSettings.bgmGain,
+      voiceGain: projectSettings.voiceGain,
+      sfxGain: projectSettings.sfxGain,
+    }),
+    [
+      projectSettings.bgmVolume,
+      projectSettings.voiceVolume,
+      projectSettings.sfxVolume,
+      projectSettings.bgmGain,
+      projectSettings.voiceGain,
+      projectSettings.sfxGain,
+    ],
   );
 
   /**
@@ -904,6 +954,38 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
   );
 
   /**
+   * @function 所有记录的文字速度各自 ±1（全局设置 tab 的「−1 / +1」按钮）
+   *
+   * <p>与 {@link handleGlobalTextSpeedChange} 刻意区分开：那个是**绝对**改法
+   * （把所有记录统一设成某一档），这里是**相对**改法 —— 每条记录在**自己**的档位上加 / 减一档，
+   * 互不影响：1 / 3 / 4 → +1 → 2 / 4 / 5，-1 → 1 / 2 / 3（1 已经在下限，保持不动）。</p>
+   *
+   * <p>全局档位 `projectSettings.textSpeed` 故意**不动**：它只是滑块的取值与新增记录的初始速度，
+   * 逐条加减不该悄悄改掉"全局默认值"（否则用户会分不清这两个操作）。</p>
+   *
+   * <p>一条都没变（全部已经到顶 / 到底）时不压撤销，也不写 records，
+   * 只把结果摘要交回给全局设置页写提示条。</p>
+   *
+   * @param delta 步进方向：+1 / -1
+   * @return 本次结果摘要（变了几条 / 几条被边界挡住 / 共几条）
+   */
+  const handleRecordTextSpeedStep = useCallback(
+    (delta: number): RecordTextSpeedStepSummary => {
+      const plan = stepRecordTextSpeeds(recordsRef.current, delta);
+      if (plan.changed > 0) {
+        pushUndo(false);
+        setRecords(plan.records);
+      }
+      return {
+        changed: plan.changed,
+        clamped: plan.clamped,
+        total: plan.total,
+      };
+    },
+    [pushUndo, setRecords],
+  );
+
+  /**
    * @function 修改"镜头自动跟随说话人"（工程级开关，控件在「摄像机」页签的「构图辅助」里）
    *
    * <p>只写 projectSettings（与别的全局选项一样随设置持久化，见
@@ -1133,8 +1215,9 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
         // 项目名称 → 导出视频文件名前缀；剧情类型 → 后端 plot（决定是否叠加立绘/黑边）
         projectSettings.name,
         plotOf(projectSettings),
-        // 结尾停留帧数：工程级设置，参与时长计算与片段缓存指纹
-        normalizeStayFrames(projectSettings.stayFrames),
+        // 工程级结尾停留帧数：记录没单独设时用它（记录自己设了的话后端优先用记录的），
+        // 它也进片段缓存指纹，所以必须与时长请求里的值是同一个
+        projectStayFrames,
       );
 
       const taskId = result.taskId || result.outputPath; // 兼容旧格式
@@ -1258,6 +1341,8 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
             videoWidth={projectSettings.videoWidth}
             videoHeight={projectSettings.videoHeight}
             onOpenGlobalSpeed={openGlobalTextSpeed}
+            /* 「结尾停留（帧）」留空时显示/生效的默认值（工程级，缺省取自后端 config） */
+            defaultStayFrames={projectStayFrames}
             focusRequest={propertyFocus}
           />
         );
@@ -1381,7 +1466,12 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
           <GlobalProperties
             projectSettings={projectSettings}
             onChange={handleProjectSettingsChange}
+            /* 滑块：绝对改法（所有记录统一设成这一档） */
             onTextSpeedChange={handleGlobalTextSpeedChange}
+            /* −1 / +1：相对改法（每条记录各自 ±1，返回摘要给提示条用） */
+            onTextSpeedStep={handleRecordTextSpeedStep}
+            /* 「结尾停留时长（帧）」没填时用后端 config 的默认值 */
+            defaultStayFrames={runtimeDefaults.defaultStayFrames}
             highlightTextSpeed={focusGlobalTextSpeed}
             onHighlightEnd={clearGlobalTextSpeedFocus}
           />
@@ -1426,6 +1516,10 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
           refreshToken={previewRefreshToken}
           // 总帧数用上面统一请求到的后端准数（含 stayFrames）；拿不到时预览自己回落近似值
           durationFrames={durationInfo.frames}
+          // 同一次请求的分项：预览下方的时长条用它解释时长构成 + 画「台词打完」刻度
+          durationBreakdown={durationInfo.breakdown}
+          // 预览声音的音量（工程设置）：点 ▶ 会真的放 BGM / 语音 / 音效
+          audioMix={previewAudioMix}
           // 关键帧时间轴 ↔ 预览：点轴上的帧 → 渲染该帧；反向把当前帧报给时间轴画播放头
           seekRequest={previewSeek}
           onFrameChange={setPreviewFrame}

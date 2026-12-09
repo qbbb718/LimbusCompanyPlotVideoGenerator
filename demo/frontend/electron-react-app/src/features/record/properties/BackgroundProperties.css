@@ -13,7 +13,7 @@
 }
 
 .background-selector-content {
-  background-color: white;
+  background-color: var(--ui-surface);
   border-radius: 8px;
   width: 80%;
   max-width: 900px;
@@ -25,7 +25,7 @@
 
 .background-selector-header {
   padding: 15px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--ui-border-subtle);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -44,7 +44,7 @@
 .background-search input {
   width: 100%;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
 }
 
@@ -55,7 +55,7 @@
 }
 
 .background-item {
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   overflow: hidden;
   cursor: pointer;
@@ -68,18 +68,18 @@
 }
 
 .background-item.selected {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
 }
 
 .background-thumbnail {
   width: 100%;
   height: 120px;
-  background-color: #f5f5f5;
+  background-color: var(--ui-bg);
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #999;
+  color: var(--ui-text-5);
   overflow: hidden;
 }
 
@@ -146,7 +146,7 @@
   width: 64px;
   height: 36px;
   border-radius: 4px;
-  background: #f0f0f0;
+  background: var(--ui-surface-muted);
   overflow: hidden;
 }
 
@@ -167,7 +167,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #555;
+  color: var(--ui-text-2);
   cursor: pointer;
   user-select: none;
 }
@@ -181,7 +181,7 @@
 
 /* 勾上后状态文字加一点对比，一眼能看出这条背景是压暗的 */
 .background-dim-toggle input[type="checkbox"]:checked + span {
-  color: #1890ff;
+  color: var(--ui-accent-text);
   font-weight: 500;
 }
 
@@ -195,8 +195,8 @@
 /* 列表首项不能上移、末项不能下移：置灰 + 禁止点击，层级不会被挪出列表 */
 .backgrounds-list .background-order-controls button:disabled {
   color: #bbb;
-  background-color: #f5f5f5;
-  border-color: #e5e5e5;
+  background-color: var(--ui-bg);
+  border-color: var(--ui-border-subtle);
   cursor: not-allowed;
 }
 
@@ -209,7 +209,7 @@
 .background-path {
   padding: 0 8px 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -218,7 +218,7 @@
 
 .background-selector-footer {
   padding: 15px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--ui-border-subtle);
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -228,12 +228,12 @@
 .background-selector-hint {
   margin-right: auto;
   font-size: 12px;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .add-background-btn {
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -242,25 +242,25 @@
 }
 
 .add-background-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .cancel-btn {
   padding: 8px 15px;
-  background-color: #f5f5f5;
-  color: #333;
-  border: 1px solid #ddd;
+  background-color: var(--ui-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
 }
 
 .cancel-btn:hover {
-  background-color: #e0e0e0;
+  background-color: var(--ui-surface-strong);
 }
 
 .confirm-btn {
   padding: 8px 15px;
-  background-color: #1890ff;
+  background-color: var(--ui-accent-solid);
   color: white;
   border: none;
   border-radius: 4px;
@@ -268,11 +268,11 @@
 }
 
 .confirm-btn:hover {
-  background-color: #40a9ff;
+  background-color: var(--ui-accent-solid-hover);
 }
 
 .confirm-btn:disabled {
-  background-color: #d9d9d9;
+  background-color: var(--ui-border);
   cursor: not-allowed;
 }
 

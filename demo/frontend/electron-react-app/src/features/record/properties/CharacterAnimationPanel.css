@@ -20,9 +20,9 @@
 .animation-panel {
   margin-top: 10px;
   padding: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--ui-border-subtle);
   border-radius: 6px;
-  background: #fafafa;
+  background: var(--ui-surface-alt);
   box-sizing: border-box;
   min-width: 0;
   /* 下面的 @container 按"这块面板"的宽度判断，而不是按整个窗口 */
@@ -47,7 +47,7 @@
   padding: 0;
   background: none;
   border: none;
-  color: #333;
+  color: var(--ui-text);
   font-weight: 600;
   font-size: 12px;
   white-space: nowrap;
@@ -55,7 +55,7 @@
 }
 
 .animation-panel-toggle:hover {
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 /* 收起时也要看得到"这个元素上有没有动画"。
@@ -64,7 +64,7 @@
   flex: 1 1 auto;
   min-width: 0;
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--ui-text-4);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -85,7 +85,7 @@
   min-width: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #8c8c8c;
+  color: var(--ui-text-4);
   overflow-wrap: anywhere;
 }
 
@@ -102,7 +102,7 @@
   flex: 0 0 auto;
   font-size: 12px;
   font-weight: 500;
-  color: #555;
+  color: var(--ui-text-2);
   white-space: nowrap;
 }
 
@@ -111,9 +111,9 @@
 .anim-icon-btn {
   flex: 0 0 auto;
   white-space: nowrap;
-  color: #333;
-  background: #fff;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
@@ -136,15 +136,15 @@
 }
 
 .anim-btn:hover {
-  color: #1890ff;
-  border-color: #91caff;
-  background: #f0f8ff;
+  color: var(--ui-accent-text);
+  border-color: var(--ui-accent-border);
+  background: var(--ui-accent-faint);
 }
 
 .anim-icon-btn:hover {
   color: #ff4d4f;
-  border-color: #ffa39e;
-  background: #fff1f0;
+  border-color: var(--ui-danger-border);
+  background: var(--ui-danger-soft);
 }
 
 /* ===== 控件尺寸 ===== */
@@ -153,9 +153,9 @@
   max-width: 100%;
   padding: 2px 4px;
   font-size: 12px;
-  color: #333;
-  background: #fff;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   box-sizing: border-box;
 }
@@ -176,16 +176,16 @@
   padding: 2px 5px;
   font-size: 12px;
   text-align: right;
-  color: #333;
-  background: #fff;
-  border: 1px solid #d9d9d9;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   box-sizing: border-box;
 }
 
 .animation-panel input[type="number"]:focus,
 .animation-panel select:focus {
-  outline: 1px solid #91caff;
+  outline: 1px solid var(--ui-accent-border);
   outline-offset: 0;
 }
 
@@ -212,7 +212,7 @@
 .anim-field-label {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #555;
+  color: var(--ui-text-2);
   white-space: nowrap;
 }
 
@@ -259,16 +259,16 @@
 /* ===== 一条动画 = 一张卡片 ===== */
 .animation-clip-card {
   padding: 6px 8px;
-  border: 1px solid #e6e6e6;
-  border-left: 3px solid #1890ff;
+  border: 1px solid var(--ui-border-subtle);
+  border-left: 3px solid var(--ui-accent);
   border-radius: 6px;
-  background: #fff;
+  background: var(--ui-surface);
   min-width: 0;
 }
 
 .animation-clip-card.is-selected {
-  border-left-color: #faad14;
-  background: #fffbe6;
+  border-left-color: var(--ui-warning-border);
+  background: var(--ui-warning-soft);
 }
 
 .animation-clip-header {
@@ -319,7 +319,7 @@
   gap: 8px;
   margin-top: 6px;
   padding: 6px 0 0 12px;
-  border-top: 1px dashed #e8e8e8;
+  border-top: 1px dashed var(--ui-border-subtle);
   min-width: 0;
 }
 
@@ -340,7 +340,7 @@
 
 .anim-channel-label {
   font-size: 11px;
-  color: #8c8c8c;
+  color: var(--ui-text-4);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -27,7 +27,7 @@
   height: 100%;
   cursor: col-resize;
   background-color: rgba(24, 144, 255, 0.1);
-  border-left: 2px solid #1890ff;
+  border-left: 2px solid var(--ui-accent);
   z-index: 10;
   position: absolute;
   transition: background-color 0.2s;
@@ -35,7 +35,7 @@
 
 .resize-handle.horizontal:hover {
   background-color: rgba(24, 144, 255, 0.3);
-  border-left: 2px solid #096dd9;
+  border-left: 2px solid var(--ui-accent-strong);
   width: 12px;
   right: -6px;
 }
@@ -48,7 +48,7 @@
   width: 100%;
   cursor: row-resize;
   background-color: rgba(24, 144, 255, 0.1);
-  border-top: 2px solid #1890ff;
+  border-top: 2px solid var(--ui-accent);
   z-index: 10;
   position: absolute;
   transition: background-color 0.2s;
@@ -56,7 +56,7 @@
 
 .resize-handle.vertical:hover {
   background-color: rgba(24, 144, 255, 0.3);
-  border-top: 2px solid #096dd9;
+  border-top: 2px solid var(--ui-accent-strong);
   height: 12px;
   bottom: -6px;
 }

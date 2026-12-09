@@ -5,10 +5,10 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 3px 6px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #fff;
-  color: #333;
+  background: var(--ui-surface);
+  color: var(--ui-text);
   font-family: Consolas, "Courier New", monospace;
   font-size: 12px;
   line-height: 1.5;
@@ -16,19 +16,19 @@
 
 .hex-color-input:focus {
   outline: none;
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
 }
 
 /* 还在输入、但不是合法颜色（#FF / #FFFFFFF …）：标红提醒，失焦后自动回退 */
 .hex-color-input.is-invalid {
-  border-color: #ff4d4f;
-  background: #fff1f0;
+  border-color: var(--ui-danger);
+  background: var(--ui-danger-soft);
 }
 
 .hex-color-input:disabled {
-  background: #f5f5f5;
-  color: #999;
+  background: var(--ui-bg);
+  color: var(--ui-text-5);
   cursor: not-allowed;
 }
 
@@ -41,21 +41,21 @@
   width: 30px;
   height: 28px;
   padding: 0;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #fff;
-  color: #555;
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .screen-color-picker-button:hover:not(:disabled) {
-  border-color: #1890ff;
-  color: #1890ff;
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
 }
 
 .screen-color-picker-button:focus-visible {
-  outline: 2px solid #91d5ff;
+  outline: 2px solid var(--ui-accent-border);
   outline-offset: 1px;
 }
 
@@ -73,8 +73,8 @@
 .screen-color-picker-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid #d9d9d9;
-  border-top-color: #1890ff;
+  border: 2px solid var(--ui-border);
+  border-top-color: var(--ui-accent);
   border-radius: 50%;
   animation: screen-color-picker-spin 0.8s linear infinite;
 }

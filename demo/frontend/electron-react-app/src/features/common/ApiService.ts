@@ -14,6 +14,7 @@ export const CHARACTERS_ASSETS_URL = ASSETS_BASE_URL + '/characters';
 export const AUDIOS_ASSETS_URL = ASSETS_BASE_URL + '/audios';
 export const EFFECTS_ASSETS_URL = ASSETS_BASE_URL + '/effects';
 export const UI_ASSETS_URL = ASSETS_BASE_URL + '/ui';
+export const FONTS_ASSETS_URL = ASSETS_BASE_URL + '/fonts';
 export const THUMBNAILS_ASSETS_URL = ASSETS_BASE_URL + '/thumbnails';
 export const CHARACTER_CARDS_BASE_URL = API_BASE_URL + '/character-card';
 
@@ -325,11 +326,12 @@ class ApiService {
    * <p>为什么必须问后端：时长公式是 `max(文字, 音频, 动画) + stayFrames`（见
    * RecordDurationCalculator），前端拿不到音频长度、文字动画的逐帧展开规则也不一致，
    * 自己算只会得到一个近似值——预览的播放头就会与成片错位（播到"结尾"其实还有一截）。
+   * 结尾停留帧数由后端按"记录自己的 > 工程级 > config 默认值"解析，这里传的是工程级值。
    *
    * <p>接口失败时**不要抛给调用方**：预览能用近似值继续工作，编辑不该被这条请求打断
    * （调用方接住 rejection 后回落到本地近似）。
    *
-   * @param record 记录（前端结构，后端按自己的模型反序列化）
+   * @param record 记录（前端结构，后端按自己的模型反序列化；记录自己的 stayFrames 会被后端优先采用）
    * @param plot 是否剧情模式（人格故事下动画不参与渲染，也就不该撑长时长）
    * @param stayFrames 工程级结尾停留帧数；不传时后端用默认值
    * @returns 总帧数与分项（audio/text/animation/stay）
@@ -347,6 +349,24 @@ class ApiService {
     frameRate: number;
   }> {
     const response = await apiClient.post('/records/duration', { record, plot, stayFrames });
+    return response.data;
+  }
+
+  /**
+   * 读后端 config 里的运行期默认值。
+   *
+   * <p>为什么问后端而不是在前端再抄一份常量：`project.defaultStayFrames` 可以在
+   * application*.yml 里改，前端抄的那份一旦对不上，界面显示的"默认值"就是骗人的。
+   * 接口失败时**不要抛给调用方**：调用方回落到自己镜像的常量（离线/后端没起也能用）。
+   *
+   * @returns 结尾停留帧数默认值 / 默认显示速度 / 帧率
+   */
+  async getConfigDefaults(): Promise<{
+    defaultStayFrames: number;
+    defaultDialogueSpeed: number;
+    frameRate: number;
+  }> {
+    const response = await apiClient.get('/config/defaults');
     return response.data;
   }
 
@@ -1376,6 +1396,21 @@ class ApiService {
     if (!filename) return '';
     const encoded = encodeURIComponent(this.extractFilename(filename));
     return `${UI_ASSETS_URL}/${encoded}`;
+  }
+
+  /**
+   * 构建字体资源URL
+   *
+   * <p>字体在 {@code assets/fonts} 下（与后端 FontLoader 读同一份）。
+   * 目前只有预览播放时的台词层用它（见 `preview/previewAssets.ts` 的 DIALOGUE_FONT_URL）：
+   * 那份中文字体有 23MB，由前端用 CSS Font Loading API 按需加载，不走 CSS @font-face。
+   *
+   * @param filename 字体文件名（可以带目录，只取最后一段）
+   */
+  getFontAssetUrl(filename: string): string {
+    if (!filename) return '';
+    const encoded = encodeURIComponent(this.extractFilename(filename));
+    return `${FONTS_ASSETS_URL}/${encoded}`;
   }
 
   // ============================================================

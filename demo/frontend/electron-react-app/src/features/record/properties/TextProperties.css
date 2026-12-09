@@ -1,10 +1,352 @@
+/* ===== 「文本」页签（剧情编辑 → 属性 → 文本） =====
+ *
+ * <p>布局只用本面板自己的 .text-* 类名，**不要改用全局的 .form-group / .form-row**：
+ * 那两套类名同时被「设置」页与「资源管理」用着（Settings.css 里的 .form-group 是
+ * "90px 标签 + 横排"），借用过来就会被对方的规则接管，表现为"标签居中、控件错位"。
+ *
+ * <p>自适应靠 CSS Grid 的 auto-fit：每个 .text-row 按面板可用宽度自己决定放几列，
+ * 面板拖到最窄（300px）时自动退成一列；输入控件统一 box-sizing: border-box，
+ * 不会出现"控件比面板还宽"被裁掉的情况。
+ */
+
 .text-properties {
-  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 10px;
+  /* 外层 .property-content 已经有 15px 内边距，这里再加一层会让面板显得很空 */
+  padding: 0;
+  min-width: 0;
 }
 
+/* ===== 行 / 字段 ===== */
+
+/* 一行放几个字段：宽度够就并排（每格至少 160px），不够就把整块换到下一行。
+   auto-fit 会把"没放东西的格子"收掉，所以 1 / 2 / 3 个字段的行都能自动撑满。 */
+.text-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.text-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 标签行：左边标签，右边数值 / 小说明（都比输入框弱一档，不抢视觉） */
+.text-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 17px;
+  min-width: 0;
+}
+
+.text-field > label,
+.text-field-head > label,
+.text-color-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-text-3);
+  white-space: nowrap;
+}
+
+/* 滑块右侧的当前值（显示速度档位）：定宽右对齐，拖动时数字不会来回跳 */
+.text-field-value {
+  flex: 0 0 auto;
+  min-width: 14px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-accent-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 标签右侧的补充说明：面板很窄时省略，不把标签挤换行 */
+.text-field-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ui-text-4);
+}
+
+.text-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ui-text-4);
+}
+
+/* ===== 输入控件 ===== */
+
+.text-field input:not([type="checkbox"]):not([type="range"]),
+.text-field textarea {
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+}
+
+/* 文本类输入框占满整格；数值框自己定宽（见下面的 .text-axis-input / .text-number-input） */
+.text-field > input[type="text"],
+.text-field > textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.text-field input:focus-visible,
+.text-field textarea:focus-visible {
+  border-color: var(--ui-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
+}
+
+/* 台词输入框：默认 4 行，可手动拉高；换行是有效内容（后端按换行分段排版） */
+.text-field > textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+/* 滑块 + 右侧数值：值定宽，滑块吃掉剩余宽度。
+   min-height 与单行输入框同高，多列并排时滑块不会比旁边的输入框"矮一截"。 */
+.text-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  min-width: 0;
+}
+
+/* 滑块：占满剩余宽度，与其它页签的蓝色滑块一致 */
+.text-slider {
+  flex: 1 1 60px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--ui-accent-text);
+  cursor: pointer;
+}
+
+/* 纯数值输入框（结尾停留）：只占需要的一小段 */
+.text-number-input {
+  width: 88px;
+  min-width: 0;
+  text-align: center;
+}
+
+.text-link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ui-accent-text);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  color: var(--ui-accent-hover);
+}
+
+.text-link:focus-visible {
+  outline: 2px solid var(--ui-accent-border);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* ===== 自由文本：加粗 / 斜体 / 隐藏UI ===== */
+
+.text-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.text-check-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ui-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.text-check-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  accent-color: var(--ui-accent-text);
+  cursor: pointer;
+}
+
+/* ===== 自由文本：文字颜色（色块 + 十六进制 + 吸管） ===== */
+
+.text-color {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.text-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.text-color-label {
+  flex: 0 0 auto;
+}
+
+.text-color-swatch {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.text-color-swatch:hover {
+  border-color: var(--ui-accent);
+}
+
+/* 十六进制输入框：与色块、吸管按钮同高；面板拖窄时先收缩，再换行 */
+.text-field input.text-color-hex {
+  flex: 1 1 76px;
+  width: 76px;
+  min-width: 64px;
+  max-width: 110px;
+  height: 26px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.text-color-popover {
+  width: 100%;
+  max-width: 220px;
+  padding: 8px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.text-color-popover .react-colorful {
+  width: 100%;
+  height: 150px;
+}
+
+.text-color-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.text-color-actions button {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+}
+
+.text-color-actions button:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+
+/* ===== 自由文本：字号 / 位置的「数值 + 滑块 + 归零」行 ===== */
+
+.text-axis-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.text-axis-label {
+  flex: 0 0 12px;
+  width: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-text-3);
+}
+
+.text-field input.text-axis-input {
+  flex: 0 0 56px;
+  width: 56px;
+  min-width: 0;
+  padding: 5px 4px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.text-axis-reset {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ui-text-3);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.text-axis-reset:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-text);
+}
+
+/* ===== 从预览点选元素后的定位闪烁（与其它页签同一套视觉） ===== */
+.text-field.property-focus-flash {
+  border-radius: 6px;
+}
+
+/* ===== 下面两条是**共用**的通用表单规则 =====
+ *
+ * <p>「全局设置」页签（GlobalProperties）还在用 .form-group 排版，靠这里的
+ * flex-direction: column 才是"标签在上、控件在下"。虽然被 Settings.css 的
+ * .form-group（横排）盖掉了一部分，但删掉本段会让那个页签的布局整体变样，
+ * 所以先原样保留；「文本」页签自己已经改成 .text-*，不再依赖它们。 */
 .form-row {
   display: flex;
   gap: 10px;
@@ -28,13 +370,13 @@
 .form-group label {
   margin-bottom: 5px;
   font-weight: 500;
-  color: #333;
+  color: var(--ui-text);
 }
 
 .form-group input,
 .form-group textarea {
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
   font-size: 14px;
 }
@@ -42,272 +384,4 @@
 .form-group textarea {
   resize: vertical;
   min-height: 100px;
-}
-
-.speed-indicator {
-  text-align: center;
-  margin-top: 5px;
-  font-weight: bold;
-  color: #1890ff;
-}
-
-/* ===== "显示速度"标签行：左侧标签，右侧跳转到"全局设置"的链接 ===== */
-.form-label-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-
-.form-label-row label {
-  margin-bottom: 0;
-}
-
-/* 文字链接样式的按钮：不占额外高度，紧挨在标签右侧 */
-.link-button {
-  padding: 0;
-  border: none;
-  background: none;
-  color: #1890ff;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.4;
-  white-space: nowrap;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.link-button:hover {
-  color: #40a9ff;
-}
-
-.link-button:focus-visible {
-  outline: 2px solid #91d5ff;
-  outline-offset: 2px;
-  border-radius: 3px;
-}
-
-/* 自由文本模式下替代"阵营"的三个勾选项 */
-.free-text-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  min-height: 34px;
-  padding: 0 2px;
-}
-
-.free-text-options label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 0;
-  font-weight: 400;
-  color: #333;
-  cursor: pointer;
-  user-select: none;
-}
-
-.free-text-options input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  accent-color: #1890ff;
-  cursor: pointer;
-}
-
-/* 自由文本说明：说话人不上屏，对话内容居中显示 */
-.free-text-hint {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #888;
-}
-
-/* 对话内容下方的"支持换行"说明 + 行数 / 字数统计 */
-.dialogue-text-hint {
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #888;
-}
-
-/* 自由文本：文字颜色选择 */
-.free-text-color {
-  margin-top: 8px;
-}
-
-.free-text-color-label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 12px;
-  color: #666;
-}
-
-.free-text-color-control {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.free-text-color-swatch {
-  width: 30px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.free-text-color-swatch:hover {
-  border-color: #1890ff;
-}
-
-/* 十六进制输入框：与色块、吸管按钮同高；面板拖窄时靠 flex 收缩/换行，不撑破布局 */
-.free-text-color-control input.free-text-color-hex-input {
-  flex: 1 1 82px;
-  width: 92px;
-  min-width: 74px;
-  max-width: 128px;
-  height: 28px;
-  padding: 3px 8px;
-  font-size: 12px;
-}
-
-.free-text-color-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #888;
-}
-
-.free-text-color-popover {
-  width: 100%;
-  max-width: 220px;
-  margin-top: 8px;
-  padding: 10px;
-  box-sizing: border-box;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.free-text-color-popover .react-colorful {
-  width: 100%;
-  height: 160px;
-}
-
-.free-text-color-actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.free-text-color-actions button {
-  flex: 1;
-  padding: 4px 8px;
-  font-size: 12px;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-}
-
-.free-text-color-actions button:hover {
-  border-color: #1890ff;
-  color: #1890ff;
-}
-
-.free-text-controls-row {
-  display: flex;
-  flex-direction: row;
-  gap: 24px;              /* 两个块之间的间距 */
-  align-items: flex-start;
-  flex-wrap: wrap;        /* 窄屏时可换行，避免挤压 */
-}
-
-.free-text-controls-row > .form-group {
-  flex: 1 1 0;            /* 两块等宽拉伸 */
-  min-width: 260px;       /* 太窄时自动换行 */
-}
-
-/* ===== 角色选项：说话人/阵营下方的提示文字 ===== */
-.character-edit-hint {
-  text-align: center;
-  font-size: 12px;
-  color: #888;
-  margin-top: -20px;
-}
-
-/* ===== 自由文本：文字位置（滑块 + 数值框 + 归零按钮） ===== */
-.free-text-axis-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.free-text-axis-label {
-  width: 14px;
-  flex: 0 0 14px;
-  color: #555;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.free-text-axis-input {
-  width: 64px;
-  flex: 0 0 64px;
-  padding: 6px 6px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 13px;
-}
-
-.free-text-axis-slider {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  accent-color: #1890ff;
-}
-
-.free-text-axis-reset {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background: #fff;
-  color: #555;
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.free-text-axis-reset:hover {
-  border-color: #1890ff;
-  color: #1890ff;
-}
-
-.free-text-position-hint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #888;
 }

@@ -7,10 +7,10 @@
 
 .emotion-picker {
   margin-top: 8px;
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 6px;
   padding: 6px 8px 8px;
-  background: #fdfef7;
+  background: var(--sprite-surface);
 }
 
 /* 说明文字与上面的移动动画面板统一成 12px 小字：`.global-hint` 在属性面板里
@@ -20,7 +20,7 @@
   min-width: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #8c8c8c;
+  color: var(--ui-text-4);
   overflow-wrap: anywhere;
 }
 
@@ -36,7 +36,7 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #55603c;
+  color: var(--sprite-text);
   line-height: 1.6;
 }
 
@@ -45,15 +45,15 @@
   height: 48px;
   object-fit: contain;
   flex: 0 0 auto;
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   /* 透明底用棋盘格，避免"透明当白底"看不出来 */
-  background: repeating-conic-gradient(#f2f4e8 0% 25%, #ffffff 0% 50%) 50% / 12px 12px;
+  background: repeating-conic-gradient(var(--sprite-checker-a) 0% 25%, var(--sprite-checker-b) 0% 50%) 50% / 12px 12px;
 }
 
 .emotion-picker-warn {
   font-size: 12px;
-  color: #b2621c;
+  color: var(--ui-warning-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -81,10 +81,10 @@
   gap: 7px;
   width: 100%;
   padding: 3px 7px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #fff;
-  color: #333;
+  background: var(--ui-surface);
+  color: var(--ui-text);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
@@ -92,11 +92,11 @@
 
 .emotion-anim-select-trigger:hover,
 .emotion-anim-select-trigger[aria-expanded="true"] {
-  border-color: #1890ff;
+  border-color: var(--ui-accent);
 }
 
 .emotion-anim-select-trigger:focus-visible {
-  outline: 2px solid #91caff;
+  outline: 2px solid var(--ui-accent-border);
   outline-offset: 1px;
 }
 
@@ -108,19 +108,19 @@
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  border: 1px solid #e3e6cc;
+  border: 1px solid var(--sprite-border);
   border-radius: 4px;
   overflow: hidden;
   font-size: 12px;
   line-height: 1;
-  color: #b0b79a;
-  background: repeating-conic-gradient(#f2f4e8 0% 25%, #ffffff 0% 50%) 50% / 10px 10px;
+  color: var(--sprite-text-2);
+  background: repeating-conic-gradient(var(--sprite-checker-a) 0% 25%, var(--sprite-checker-b) 0% 50%) 50% / 10px 10px;
 }
 
 .emotion-anim-select-thumb.is-empty {
   /* 没有图（「不使用」/ 素材被删）：虚线空框，别让人以为是加载中 */
   border-style: dashed;
-  background: #fbfcf4;
+  background: var(--sprite-surface);
 }
 
 .emotion-anim-select-thumb img {
@@ -140,7 +140,7 @@
 .emotion-anim-select-arrow {
   flex: 0 0 auto;
   font-size: 10px;
-  color: #888;
+  color: var(--ui-text-4);
 }
 
 .emotion-anim-select-menu {
@@ -152,8 +152,8 @@
   max-height: 280px;
   overflow-y: auto;
   padding: 4px;
-  background: #fff;
-  border: 1px solid #ddd;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
@@ -167,20 +167,20 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: #333;
+  color: var(--ui-text);
   text-align: left;
   cursor: pointer;
 }
 
 .emotion-anim-select-option:hover,
 .emotion-anim-select-option:focus-visible {
-  background: #f0f7ff;
+  background: var(--ui-accent-faint);
   outline: none;
 }
 
 .emotion-anim-select-option.selected {
-  background: #e6f4ff;
-  color: #1890ff;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
 }
 
 .emotion-anim-select-option-text {
@@ -199,7 +199,7 @@
 
 .emotion-anim-select-option-meta {
   font-size: 11px;
-  color: #8a9270;
+  color: var(--sprite-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -208,12 +208,12 @@
 .emotion-anim-select-check {
   flex: 0 0 auto;
   font-size: 12px;
-  color: #1890ff;
+  color: var(--ui-accent-text);
 }
 
 .emotion-anim-select-empty {
   padding: 8px;
   font-size: 12px;
-  color: #999;
+  color: var(--ui-text-5);
   text-align: center;
 }

@@ -85,20 +85,20 @@
 }
 
 .bg-edit-btn {
-  background: #3a86ff;
+  background: var(--ui-info-solid);
 }
-.bg-edit-btn:hover { background: #2f6dd0; }
+.bg-edit-btn:hover { background: var(--ui-info-solid-hover); }
 
 .bg-delete-btn {
-  background: #ef4444;
+  background: var(--ui-danger);
 }
-.bg-delete-btn:hover { background: #cc3a3a; }
+.bg-delete-btn:hover { background: var(--ui-danger-hover); }
 
 .background-preview {
   height: 120px;
   overflow: hidden;
   border-radius: 4px;
-  background-color: #f0f0f0;
+  background-color: var(--ui-surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -106,7 +106,7 @@
 }
 
 .preview-placeholder {
-  color: #888;
+  color: var(--ui-text-4);
   font-size: 14px;
 }
 
@@ -121,7 +121,7 @@
 .background-info .bg-tags {
   margin: 0;
   font-size: 12px;
-  color: #666;
+  color: var(--ui-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -88,6 +88,12 @@ beforeEach(() => {
     frameRate: 30,
   });
   jest.spyOn(ApiService, "getCharacters").mockResolvedValue([]);
+  // 运行时默认值（结尾停留帧数等）：单测里固定返回，避免真的打后端
+  jest.spyOn(ApiService, "getConfigDefaults").mockResolvedValue({
+    defaultStayFrames: 75,
+    defaultDialogueSpeed: 3,
+    frameRate: 30,
+  });
   // jsdom 没有实现 object URL：预览图拿到的是 "blob:preview"，组件卸载时会 release 它。
   // 不补这两个函数的话，卸载（RTL cleanup）会抛 "URL.revokeObjectURL is not a function"，
   // 而且只在"预览图已经到达"的时序下才触发，看起来像随机失败。
