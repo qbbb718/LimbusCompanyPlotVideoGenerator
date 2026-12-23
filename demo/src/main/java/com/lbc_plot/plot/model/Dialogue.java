@@ -64,6 +64,10 @@ public class Dialogue {
     private int freeTextX; // 自由文本：文字中心相对画面中心的 X 偏移（设计画布像素）
     private int freeTextY; // 自由文本：文字中心相对画面中心的 Y 偏移（设计画布像素）
 
+    // 临时名片（手填说话人名字、speakerC 为空时由前端/渲染端生成）的自定义颜色
+    private String tempCardColorText; // 文字颜色（#RRGGBB；为空/非法时用默认文字颜色）
+    private String tempCardColorBg; // 背景颜色（#RRGGBB；为空/非法时用默认背景颜色）
+
     // TODO
     //
 
@@ -264,6 +268,36 @@ public class Dialogue {
     }
 
     /**
+     * 临时名片：文字颜色（十六进制字符串，如 {@code #FBDBB3}）。
+     *
+     * <p>只有说话人引用 {@code speakerC} 为空、由 {@code speakerName} 现场生成临时名片时才参与渲染。
+     * 为空或非法时渲染使用 {@link ProjectConfig#DEFAULT_TEXT_COLOR}；未设置时 JSON 里不写出该字段，
+     * 旧工程保持不变。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getTempCardColorText() {
+        return tempCardColorText;
+    }
+
+    public void setTempCardColorText(String tempCardColorText) {
+        this.tempCardColorText = tempCardColorText;
+    }
+
+    /**
+     * 临时名片：背景颜色（十六进制字符串，如 {@code #4C361F}）。
+     *
+     * <p>为空或非法时渲染使用 {@link ProjectConfig#DEFAULT_BG_COLOR}。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public String getTempCardColorBg() {
+        return tempCardColorBg;
+    }
+
+    public void setTempCardColorBg(String tempCardColorBg) {
+        this.tempCardColorBg = tempCardColorBg;
+    }
+
+    /**
      * NLP分析情绪 - 简单实现
      */
     public Emotion emotionNLP() {
@@ -434,6 +468,8 @@ public class Dialogue {
         this.freeTextFontSize = builder.freeTextFontSize;
         this.freeTextX = builder.freeTextX;
         this.freeTextY = builder.freeTextY;
+        this.tempCardColorText = builder.tempCardColorText;
+        this.tempCardColorBg = builder.tempCardColorBg;
 
         // 应用智能默认值逻辑
         applySmartDefaults();
@@ -542,6 +578,11 @@ public class Dialogue {
         private int freeTextX;
         @JsonProperty
         private int freeTextY;
+        // 临时名片的自定义颜色（为空/非法时渲染回退默认色）
+        @JsonProperty
+        private String tempCardColorText;
+        @JsonProperty
+        private String tempCardColorBg;
 
         /**
          * Builder构造函数
@@ -652,6 +693,18 @@ public class Dialogue {
         /** 自由文本：文字中心相对画面中心的 Y 偏移（设计画布像素） */
         public Builder freeTextY(int freeTextY) {
             this.freeTextY = freeTextY;
+            return this;
+        }
+
+        /** 临时名片：文字颜色（#RRGGBB；null 表示用默认文字颜色） */
+        public Builder tempCardColorText(String tempCardColorText) {
+            this.tempCardColorText = tempCardColorText;
+            return this;
+        }
+
+        /** 临时名片：背景颜色（#RRGGBB；null 表示用默认背景颜色） */
+        public Builder tempCardColorBg(String tempCardColorBg) {
+            this.tempCardColorBg = tempCardColorBg;
             return this;
         }
 

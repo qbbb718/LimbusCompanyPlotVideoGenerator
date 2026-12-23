@@ -520,6 +520,9 @@ const RecordEditor: React.FC<RecordEditorProps> = ({
           inherit?.dialogue?.freeTextFontSize || DEFAULT_FREE_TEXT_FONT_SIZE,
         freeTextX: inherit?.dialogue?.freeTextX ?? 0,
         freeTextY: inherit?.dialogue?.freeTextY ?? 0,
+        // 临时名片的颜色也沿用上一条（手填名字的记录没有 speakerC，颜色只存在这两个字段里）
+        tempCardColorText: inherit?.dialogue?.tempCardColorText,
+        tempCardColorBg: inherit?.dialogue?.tempCardColorBg,
       },
       bg: inheritedBg,
       chars: inheritedChars,

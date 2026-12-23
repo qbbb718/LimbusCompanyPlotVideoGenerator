@@ -35,7 +35,12 @@ interface RecordOptions {
   location?: string;
   speed?: number;
   freeText?: boolean;
-  speakerC?: { characterID: string; characterName: string }[];
+  speakerC?: {
+    characterID: string;
+    characterName: string;
+    colorBg?: string;
+    colorText?: string;
+  }[];
   effects?: EffectVisual[];
 }
 
@@ -74,6 +79,26 @@ describe("批量改写对话字段", () => {
     expect(next.dialogue.speakerC).toEqual([]);
     // 不改别的字段
     expect(next.dialogue.faction).toBe("");
+  });
+
+  test("改说话人名称时保留原名片的颜色（临时名片不回退到默认颜色）", () => {
+    const record = makeRecord("a", {
+      speakerName: "旧名字",
+      speakerC: [
+        {
+          characterID: "c1",
+          characterName: "旧名字",
+          colorBg: "#112233",
+          colorText: "#AABBCC",
+        },
+      ],
+    });
+
+    const next = batchDialogueMutator({ speakerName: "浮士德" })(record);
+
+    expect(next.dialogue.speakerC).toEqual([]);
+    expect(next.dialogue.tempCardColorBg).toBe("#112233");
+    expect(next.dialogue.tempCardColorText).toBe("#AABBCC");
   });
 
   test("改阵营：同样会清掉旧的角色名片", () => {

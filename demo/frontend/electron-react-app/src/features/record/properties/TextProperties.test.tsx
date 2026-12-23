@@ -11,6 +11,8 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import {
+  DEFAULT_NAME_CARD_BG_COLOR,
+  DEFAULT_NAME_CARD_TEXT_COLOR,
   DialogueAlign,
   Emotion,
   MyCharacter,
@@ -304,5 +306,154 @@ describe("TextProperties → 结尾停留（帧）", () => {
     expect(stayInput().value).toBe("");
     // 按钮随之消失（已经跟随全局了）
     expect(screen.queryByRole("button", { name: /跟随全局/ })).toBeNull();
+  });
+});
+
+/* ==================== 说话人名片颜色（临时名片取色器） ==================== */
+
+/**
+ * 说话人旁边的手动改名输入框带着两个取色器（名片文字颜色 / 名片背景颜色）：
+ * - 没有手动改色时，显示记录里当前角色名片的颜色；
+ * - 手动改临时名字（清空 speakerC）时，要把原角色的颜色带给临时名片，
+ *   不能因为 speakerC 为空就掉回「默认颜色」；
+ * - 可以在「快速配色」里一次选中已有角色的颜色组合，或恢复默认颜色。
+ */
+describe("TextProperties → 说话人名片颜色", () => {
+  const makeSpeakerRecord = (
+    overrides: Partial<PlotRecord["dialogue"]> = {},
+  ): PlotRecord => ({
+    ...makeRecord("台词"),
+    dialogue: {
+      ...makeRecord("台词").dialogue,
+      speakerName: "罗佳",
+      faction: "LCCB",
+      speakerC: [
+        {
+          characterID: "c-rot",
+          characterName: "罗佳",
+          height: 171,
+          faction: "LCCB",
+          colorBg: "#112233",
+          colorText: "#AABBCC",
+        },
+      ],
+      ...overrides,
+    },
+  });
+
+  const cardTextColorInput = () =>
+    screen.getByLabelText("名片文字颜色的十六进制编码") as HTMLInputElement;
+  const cardBgColorInput = () =>
+    screen.getByLabelText("名片背景颜色的十六进制编码") as HTMLInputElement;
+  const speakerNameInput = () =>
+    screen.getByLabelText("说话人名称") as HTMLInputElement;
+  const openColorPresetMenu = () =>
+    fireEvent.click(screen.getByLabelText("选择名片颜色组合"));
+
+  const renderStateful = async (initial: PlotRecord) => {
+    await act(async () => {
+      render(<StatefulTextPanel initial={initial} defaultStayFrames={75} />);
+    });
+  };
+
+  beforeEach(() => {
+    getCharacters.mockResolvedValue([
+      makeCharacter({
+        characterID: "c-rot",
+        characterName: "罗佳",
+        colorBg: "#112233",
+        colorText: "#AABBCC",
+      }),
+      makeCharacter({
+        characterID: "c-sin",
+        characterName: "辛克莱",
+        colorBg: "#556677",
+        colorText: "#DDEEFF",
+      }),
+    ]);
+  });
+
+  it("没有手动改色时，取色器显示当前角色名片的颜色", async () => {
+    await renderStateful(makeSpeakerRecord());
+
+    expect(cardTextColorInput()).toHaveValue("#AABBCC");
+    expect(cardBgColorInput()).toHaveValue("#112233");
+  });
+
+  it("手动改临时名字后保留原角色名片的颜色，不会回到默认颜色", async () => {
+    await renderStateful(makeSpeakerRecord());
+
+    fireEvent.change(speakerNameInput(), {
+      target: { value: "临时角色" },
+    });
+
+    expect(cardTextColorInput()).toHaveValue("#AABBCC");
+    expect(cardBgColorInput()).toHaveValue("#112233");
+    expect(cardTextColorInput()).not.toHaveValue(DEFAULT_NAME_CARD_TEXT_COLOR);
+    expect(cardBgColorInput()).not.toHaveValue(DEFAULT_NAME_CARD_BG_COLOR);
+  });
+
+  it("临时名片下改色：写回临时名片颜色字段并即时显示", async () => {
+    await renderStateful(
+      makeSpeakerRecord({
+        // 已经是手填名字的临时名片（speakerC 为空）
+        speakerName: "临时角色",
+        speakerC: [],
+        tempCardColorText: "#AABBCC",
+        tempCardColorBg: "#112233",
+      }),
+    );
+
+    fireEvent.change(cardTextColorInput(), { target: { value: "#FF8800" } });
+    expect(cardTextColorInput()).toHaveValue("#FF8800");
+
+    fireEvent.change(cardBgColorInput(), { target: { value: "#123456" } });
+    expect(cardBgColorInput()).toHaveValue("#123456");
+  });
+
+  it("角色仍在时改色写回该记录的角色引用，之后改名沿用新颜色", async () => {
+    await renderStateful(makeSpeakerRecord());
+
+    fireEvent.change(cardTextColorInput(), { target: { value: "#00FF00" } });
+    // 角色引用还在：此时显示值来自 speakerC[0]，说明改的是记录里的角色名片快照
+    expect(cardTextColorInput()).toHaveValue("#00FF00");
+
+    fireEvent.change(speakerNameInput(), { target: { value: "临时角色" } });
+
+    // 改名清空 speakerC 后，新颜色应跟着进入临时名片
+    expect(cardTextColorInput()).toHaveValue("#00FF00");
+    expect(cardBgColorInput()).toHaveValue("#112233");
+  });
+
+  it("快速配色：可以一次选中已有角色资源的颜色组合", async () => {
+    await renderStateful(
+      makeSpeakerRecord({ speakerName: "临时角色", speakerC: [] }),
+    );
+
+    openColorPresetMenu();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /辛克莱/ }));
+
+    expect(cardTextColorInput()).toHaveValue("#DDEEFF");
+    expect(cardBgColorInput()).toHaveValue("#556677");
+  });
+
+  it("快速配色：可以一键恢复默认颜色组合", async () => {
+    await renderStateful(makeSpeakerRecord());
+    fireEvent.change(cardTextColorInput(), { target: { value: "#FF0000" } });
+
+    openColorPresetMenu();
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: /默认颜色/ }),
+    );
+
+    expect(cardTextColorInput()).toHaveValue(DEFAULT_NAME_CARD_TEXT_COLOR);
+    expect(cardBgColorInput()).toHaveValue(DEFAULT_NAME_CARD_BG_COLOR);
+  });
+
+  it("旁白没有说话人名片，不显示名片颜色取色器", async () => {
+    await renderStateful(makeRecord("台词"));
+
+    expect(screen.queryByLabelText("名片文字颜色的十六进制编码")).toBeNull();
+    expect(screen.queryByLabelText("名片背景颜色的十六进制编码")).toBeNull();
   });
 });

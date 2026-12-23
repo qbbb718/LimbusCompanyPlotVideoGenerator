@@ -138,3 +138,46 @@ describe("工程文件 → settings.stayFrames 未设置时留空", () => {
     expect(parsed.settings?.stayFrames).toBeUndefined();
   });
 });
+
+/**
+ * 临时名片（手填说话人名字）的自定义颜色：导入时规范成 #RRGGBB，非法值当没设置。
+ */
+describe("工程文件 → 说话人临时名片颜色", () => {
+  test("合法颜色规范成大写 #RRGGBB 并往返保留", () => {
+    const input = {
+      ...record("a"),
+      dialogue: {
+        text: "台词",
+        speakerName: "临时角色",
+        tempCardColorText: "#fdb",
+        tempCardColorBg: "#112233",
+      },
+    };
+
+    const parsed = parseProjectText(serializeProject([input], []));
+    expect(parsed.records[0].dialogue.tempCardColorText).toBe("#FFDDBB");
+    expect(parsed.records[0].dialogue.tempCardColorBg).toBe("#112233");
+  });
+
+  test("非法 / 缺失的颜色为 undefined（渲染与取色器回退默认色）", () => {
+    const parsed = parseProjectText(
+      JSON.stringify([
+        {
+          ...record("a"),
+          dialogue: {
+            text: "台词",
+            speakerName: "临时角色",
+            tempCardColorText: "红色",
+            tempCardColorBg: "#12345",
+          },
+        },
+        record("b"),
+      ]),
+    );
+
+    expect(parsed.records[0].dialogue.tempCardColorText).toBeUndefined();
+    expect(parsed.records[0].dialogue.tempCardColorBg).toBeUndefined();
+    expect(parsed.records[1].dialogue.tempCardColorText).toBeUndefined();
+    expect(parsed.records[1].dialogue.tempCardColorBg).toBeUndefined();
+  });
+});

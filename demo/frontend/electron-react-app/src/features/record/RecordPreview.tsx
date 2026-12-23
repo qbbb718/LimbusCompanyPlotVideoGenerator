@@ -1,4 +1,4 @@
-﻿import React, {
+import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -642,6 +642,10 @@ const RecordPreview: React.FC<RecordPreviewProps> = ({
         freeTextFontSize: r.dialogue?.freeTextFontSize,
         freeTextX: r.dialogue?.freeTextX,
         freeTextY: r.dialogue?.freeTextY,
+        // 临时名片颜色：改色后必须换摘要才能触发 forceRefresh，
+        // 否则后端按 uuid 命中的旧预览图会让颜色看起来"改了没生效"
+        tempCardColorText: r.dialogue?.tempCardColorText,
+        tempCardColorBg: r.dialogue?.tempCardColorBg,
       },
       // 镜头也算视觉内容：改了取景必须重新取图，否则预览图停在旧构图
       camera: r.camera,

@@ -16,13 +16,15 @@
  *       对话内容 / 场景 / 速度对它们照常生效。</li>
  *   <li><b>改名字就清角色引用</b>：与单条面板一致（`TextProperties.updateDialogue`），
  *       手动改 `speakerName` / `faction` 时把 `speakerC` 清空，让后端按名字生成临时名片，
- *       否则会继续显示旧角色的名片。</li>
+ *       否则会继续显示旧角色的名片。清空前会把原角色名片的颜色抄给临时名片
+ *       （`tempCardColorText / tempCardColorBg`），改名不应顺带把颜色变回默认色。</li>
  *   <li><b>速度是档位</b>：一律先过 `normalizeTextSpeed`（1~6 的整数），
  *       与「文本」页签、全局设置同一个口径。</li>
  * </ul>
  */
 import type { Dialogue, Record } from "@types";
 import { normalizeTextSpeed } from "@features/common/utils/projectSettings";
+import { tempCardColorsFromSpeaker } from "../nameCardColors";
 import { removeEffectType, setEffectEnabled, setTransition } from "../effects";
 
 /**
@@ -171,6 +173,8 @@ export function batchDialogueMutator(patch: DialogueBatchPatch): RecordMutator {
     }
 
     if (speakerTouched && next.speakerC && next.speakerC.length > 0) {
+      // 先抄颜色再清引用：临时名片沿用原角色名片的文字 / 背景色
+      Object.assign(next, tempCardColorsFromSpeaker(dialogue));
       next.speakerC = [];
     }
 

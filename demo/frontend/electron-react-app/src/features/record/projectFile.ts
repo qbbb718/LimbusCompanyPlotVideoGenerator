@@ -18,6 +18,7 @@ import {
   Record,
   RecordCamera,
 } from "@types";
+import { normalizeHexColor as normalizeCardHexColor } from "@features/common/utils/color";
 import { generateUUID } from "./utils";
 import type { EmotionAnim } from "./animation/animationTypes";
 import {
@@ -321,6 +322,10 @@ export const normalizeRecord = (raw: any): Record => {
       freeTextFontSize: normalizeFreeTextFontSize(dialogue.freeTextFontSize),
       freeTextX: asNumber(dialogue.freeTextX, 0),
       freeTextY: asNumber(dialogue.freeTextY, 0),
+      // 临时名片（手填说话人名字）的自定义颜色：不是合法十六进制就当没设置，
+      // 渲染 / 取色器都会回退到默认色，旧工程不受影响。
+      tempCardColorText: normalizeCardHexColor(dialogue.tempCardColorText) ?? undefined,
+      tempCardColorBg: normalizeCardHexColor(dialogue.tempCardColorBg) ?? undefined,
     },
     bg: Array.isArray(source.bg) ? source.bg : [],
     chars: Array.isArray(source.chars) ? source.chars.map(normalizeCharacterVisual) : [],

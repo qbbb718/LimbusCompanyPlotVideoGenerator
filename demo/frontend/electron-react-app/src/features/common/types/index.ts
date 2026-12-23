@@ -176,11 +176,29 @@ export interface Dialogue {
   freeTextX?: number;
   /** 自由文本：文字中心相对画面中心的 Y 偏移（设计画布像素，正数向下） */
   freeTextY?: number;
+  /**
+   * 临时名片（手填说话人名字、speakerC 为空时由后端生成）：文字颜色（#RRGGBB）。
+   * 为空 / 非法时使用默认文字颜色。不填时不会写出到 JSON，旧工程保持不变。
+   */
+  tempCardColorText?: string;
+  /**
+   * 临时名片：背景颜色（#RRGGBB）。
+   * 为空 / 非法时使用默认背景颜色。
+   */
+  tempCardColorBg?: string;
 }
 
 /** 自由文本默认文字颜色（与后端 ProjectConfig.DEFAULT_TEXT_COLOR 一致） */
 export const DEFAULT_FREE_TEXT_COLOR = "#FBDBB3";
 export const DEFAULT_FREE_TEXT_FONT_SIZE = 36;
+
+/**
+ * 说话人名片默认颜色（与后端 ProjectConfig.DEFAULT_TEXT_COLOR / DEFAULT_BG_COLOR 一致）。
+ *
+ * <p>既用于「临时名片」未设置颜色时的兜底，也用于文本页「默认颜色」配色组合。
+ */
+export const DEFAULT_NAME_CARD_TEXT_COLOR = "#FBDBB3";
+export const DEFAULT_NAME_CARD_BG_COLOR = "#4C361F";
 
 // 背景视觉元素
 /**

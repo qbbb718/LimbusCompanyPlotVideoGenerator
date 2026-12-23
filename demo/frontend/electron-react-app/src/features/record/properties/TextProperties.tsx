@@ -7,6 +7,8 @@ import {
   Dialogue,
   DEFAULT_FREE_TEXT_COLOR,
   DEFAULT_FREE_TEXT_FONT_SIZE,
+  DEFAULT_NAME_CARD_BG_COLOR,
+  DEFAULT_NAME_CARD_TEXT_COLOR,
 } from "@types";
 import ApiService from "@services/ApiService";
 import { AppConfig } from "@features/common/config/appConfig";
@@ -14,6 +16,13 @@ import {
   HexColorInput,
   ScreenColorPickerButton,
 } from "@features/common/components/ColorPickerControls";
+import {
+  DEFAULT_NAME_CARD_COLORS,
+  NameCardColors,
+  normalizeNameCardColor,
+  resolveNameCardColors,
+  tempCardColorsFromSpeaker,
+} from "../nameCardColors";
 import {
   DEFAULT_STAY_FRAMES,
   STAY_FRAMES_MAX,
@@ -88,6 +97,65 @@ const CANVAS_HEIGHT = AppConfig.designCanvas.height;
 const FREE_TEXT_FONT_SIZE_MIN = 8;
 const FREE_TEXT_FONT_SIZE_MAX = 200;
 
+/** 名片颜色两个通道：文字 / 背景 */
+type NameCardColorChannel = "text" | "bg";
+
+/** 「快速配色」下拉里"默认颜色"选项的 value（角色 ID 不会与它冲突） */
+const DEFAULT_COLOR_PRESET = "__DEFAULT_COLOR__";
+
+/**
+ * @component 单个名片颜色的取色器（色块 + 十六进制 + 吸管 + 色板）
+ *
+ * <p>「说话人」手动改名的文字框旁有**两个**这样的取色器（文字颜色 / 背景颜色），
+ * 交互与「自由文本」的文字颜色、资源管理里的角色名片颜色保持一致。
+ * 拖动色板时立即写回记录（预览有防抖、撤销会合并），不另存草稿。
+ */
+const NameCardColorField: React.FC<{
+  label: string;
+  color: string;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onChange: (color: string) => void;
+  onReset: () => void;
+}> = ({ label, color, open, onToggle, onClose, onChange, onReset }) => (
+  <div className="text-card-color-row">
+    <span className="text-color-label">{label}</span>
+    <button
+      type="button"
+      className="text-color-swatch"
+      style={{ backgroundColor: color }}
+      title={`打开${label}面板`}
+      aria-label={`打开${label}面板`}
+      onClick={onToggle}
+    />
+    <HexColorInput
+      className="text-color-hex"
+      value={color}
+      onCommit={onChange}
+      ariaLabel={`${label}的十六进制编码`}
+      title="输入十六进制颜色，如 #FF8800（支持 #RGB / #RRGGBB）"
+    />
+    <ScreenColorPickerButton
+      onPicked={onChange}
+      title={`屏幕取色：吸取屏幕上任意位置的颜色作为${label}（包括软件窗口以外）`}
+    />
+    {open && (
+      <div className="text-color-popover text-card-color-popover">
+        <HexColorPicker color={color} onChange={onChange} />
+        <div className="text-color-actions">
+          <button type="button" onClick={onReset}>
+            恢复默认
+          </button>
+          <button type="button" onClick={onClose}>
+            完成
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
 const TextProperties: React.FC<TextPropertiesProps> = ({
   selectedRecord,
   selectedRecordIndex,
@@ -100,6 +168,11 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
 }) => {
   const [characters, setCharacters] = useState<MyCharacter[]>([]);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  // 说话人名片（临时名片）当前打开的是哪个颜色的面板：null = 都收起
+  const [cardColorPicker, setCardColorPicker] =
+    useState<NameCardColorChannel | null>(null);
+  // 「快速配色」下拉是否展开
+  const [presetMenuOpen, setPresetMenuOpen] = useState(false);
   // 取色器里正在挑的颜色：拖动时只更新本地草稿，点"完成"/点面板外部才写回记录，
   // 避免拖动过程中不断触发预览图重新渲染。
   const [colorDraft, setColorDraft] = useState<string | null>(null);
@@ -115,6 +188,10 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
 
   const colorControlRef = useRef<HTMLDivElement | null>(null);
   const commitColorRef = useRef<() => void>(() => {});
+  // 名片颜色区（两个取色器 + 快速配色）：点击它以外的地方收起色板
+  const nameCardColorsRef = useRef<HTMLDivElement | null>(null);
+  // 快速配色下拉的根节点：点击它以外的地方收起菜单
+  const cardColorPresetRef = useRef<HTMLDivElement | null>(null);
 
   /* ===== 从预览点选 UI 元素后的定位（说话人 / 对话内容 / 场景）===== */
   const speakerBlockRef = useRef<HTMLDivElement | null>(null);
@@ -189,15 +266,54 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
       ? dialogue.freeTextFontSize
       : DEFAULT_FREE_TEXT_FONT_SIZE;
 
-  // 切换记录 / 退出自由文本时关闭取色器、清空位置与字号输入草稿
+  // 切换记录 / 切换说话人类型时关闭取色器、清空位置与字号输入草稿
   useEffect(() => {
     setShowColorPicker(false);
     setColorDraft(null);
+    setCardColorPicker(null);
+    setPresetMenuOpen(false);
     setFreeTextXInput(null);
     setFreeTextYInput(null);
     setFreeTextFontSizeInput(null);
     setStayFramesInput(null);
-  }, [selectedRecordIndex, isFreeText]);
+  }, [selectedRecordIndex, isFreeText, isNarrator]);
+
+  // 点击名片颜色区以外的区域：收起色板（颜色本身已即时写回，无需提交草稿）
+  useEffect(() => {
+    if (!cardColorPicker) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (
+        nameCardColorsRef.current &&
+        !nameCardColorsRef.current.contains(event.target as Node)
+      ) {
+        setCardColorPicker(null);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => document.removeEventListener("mousedown", handleMouseDown);
+  }, [cardColorPicker]);
+
+  // 点击「快速配色」下拉以外的区域 / 按 Esc：收起菜单
+  useEffect(() => {
+    if (!presetMenuOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (
+        cardColorPresetRef.current &&
+        !cardColorPresetRef.current.contains(event.target as Node)
+      ) {
+        setPresetMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPresetMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [presetMenuOpen]);
 
   // 点击取色器面板以外的区域：提交颜色更改并自动关闭
   useEffect(() => {
@@ -227,11 +343,17 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
   ) => {
     const updatedDialogue = { ...selectedRecord.dialogue, [field]: value };
     // 手动编辑 speakerName 或 faction 时清除 speakerC，
-    // 让后端根据 Dialogue 的 speakerName/faction 生成临时名片
+    // 让后端根据 Dialogue 的 speakerName/faction 生成临时名片。
+    // 清空前把原角色名片的颜色抄给临时名片：改名只该改名字，颜色应保持角色原本的设置，
+    // 不能因为 speakerC 被清空就回退成「默认颜色」（见 tempCardColorsFromSpeaker）。
     if (field === "speakerName" || field === "faction") {
+      Object.assign(
+        updatedDialogue,
+        tempCardColorsFromSpeaker(selectedRecord.dialogue),
+      );
       updatedDialogue.speakerC = [];
       console.log(
-        `[TextProperties] 手动更改 ${field}="${value}"，已清除 speakerC → 后端将使用临时名片`,
+        `[TextProperties] 手动更改 ${field}="${value}"，已清除 speakerC 并保留名片颜色 → 后端将使用临时名片`,
       );
     }
     const updatedRecord = {
@@ -253,6 +375,52 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
     };
     console.log("[TextProperties] updateDialogueFields:", updates);
     updateRecord(selectedRecordIndex, updatedRecord);
+  };
+
+  /**
+   * @function 修改本条记录说话人名片（文字 / 背景）的颜色
+   *
+   * <p>写到哪里取决于这张名片现在由谁渲染（必须与后端 addUILayers 的分支一致）：
+   * - 说话人仍是角色资源（`speakerC[0]` 存在）：改记录里的角色引用快照（`colorText / colorBg`），
+   *   只影响这条记录，不会改资源库里的角色；
+   * - 说话人是手填名字的临时名片（`speakerC` 为空）：改 `tempCardColorText / tempCardColorBg`。
+   *
+   * <p>两种写法都只写当前记录；之后手填名字清空 `speakerC` 时，
+   * {@link tempCardColorsFromSpeaker} 会把这里的颜色抄给临时名片。
+   */
+  const applyNameCardColors = (patch: Partial<NameCardColors>) => {
+    if (patch.colorText === undefined && patch.colorBg === undefined) return;
+
+    // 统一收敛成大写 #RRGGBB，保证界面显示、工程文件与后端解析三方一致
+    const colorText =
+      patch.colorText !== undefined
+        ? normalizeNameCardColor(patch.colorText, DEFAULT_NAME_CARD_TEXT_COLOR)
+        : undefined;
+    const colorBg =
+      patch.colorBg !== undefined
+        ? normalizeNameCardColor(patch.colorBg, DEFAULT_NAME_CARD_BG_COLOR)
+        : undefined;
+
+    const speaker = selectedRecord.dialogue.speakerC?.[0];
+    if (speaker) {
+      const updatedSpeaker: CharacterRef = {
+        ...speaker,
+        ...(colorText !== undefined ? { colorText } : {}),
+        ...(colorBg !== undefined ? { colorBg } : {}),
+      };
+      updateDialogueFields({
+        speakerC: [
+          updatedSpeaker,
+          ...selectedRecord.dialogue.speakerC.slice(1),
+        ],
+      });
+      return;
+    }
+
+    const updates: Partial<Dialogue> = {};
+    if (colorText !== undefined) updates.tempCardColorText = colorText;
+    if (colorBg !== undefined) updates.tempCardColorBg = colorBg;
+    updateDialogueFields(updates);
   };
 
   /** 关闭取色器并丢弃未提交的颜色草稿 */
@@ -311,6 +479,9 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
         speakerName: chara.characterName,
         faction: chara.faction,
         speakerC: [ref],
+        // 角色名片的颜色跟角色资源走：清掉之前临时名片留下的自定义颜色
+        tempCardColorText: undefined,
+        tempCardColorBg: undefined,
       },
     };
     updateRecord(selectedRecordIndex, updatedRecord);
@@ -327,8 +498,10 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
       console.log("[TextProperties] 说话人类型切换为自由文本");
       updateDialogueFields({
         freeText: true,
-        // 自由文本没有角色名片，清掉说话人引用
+        // 自由文本没有角色名片，清掉说话人引用与临时名片颜色
         speakerC: [],
+        tempCardColorText: undefined,
+        tempCardColorBg: undefined,
         speakerName: FREE_TEXT_LABEL,
         // 隐藏UI默认勾选；加粗/斜体/颜色/位置保留用户之前的选择
         bold: dialogue.bold === true,
@@ -352,6 +525,8 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
     updateDialogueFields({
       freeText: false,
       speakerC: [],
+      tempCardColorText: undefined,
+      tempCardColorBg: undefined,
       speakerName: NARRATOR_NAME,
     });
   };
@@ -379,6 +554,60 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
       : currentSpeaker?.characterID ||
         (dialogue.speakerName ? MANUAL_SPEAKER : "");
   const speakerFallbackLabel = dialogue.speakerName || "未命名";
+
+  /**
+   * 本条记录说话人名片当前生效的颜色。
+   *
+   * <p>用户没有手动改过颜色时，它显示的就是当前角色名片的颜色（`speakerC[0]` 的快照）；
+   * 手填名字后 `speakerC` 为空，读的是临时名片的颜色字段（由改名时从原角色抄过来），
+   * 只有两边都没有时才回退到「默认颜色」。所以改名不会让颜色突然变回默认色。
+   */
+  const nameCardColors = resolveNameCardColors(dialogue);
+
+  /** 「快速配色」里的角色颜色组合（顺序与素材库一致；旧数据缺颜色时按默认色显示） */
+  const cardColorPresets = characters.map((chara) => ({
+    key: `char:${chara.characterID}`,
+    label: chara.characterName || "未命名",
+    colors: {
+      colorText: normalizeNameCardColor(
+        chara.colorText,
+        DEFAULT_NAME_CARD_TEXT_COLOR,
+      ),
+      colorBg: normalizeNameCardColor(chara.colorBg, DEFAULT_NAME_CARD_BG_COLOR),
+    } as NameCardColors,
+  }));
+
+  const isSameCardColors = (a: NameCardColors, b: NameCardColors) =>
+    a.colorText === b.colorText && a.colorBg === b.colorBg;
+
+  /** 下拉当前选中哪一项：默认色优先，其次匹配到的角色组合，都不匹配 = 自定义颜色 */
+  const defaultCardColorActive = isSameCardColors(
+    nameCardColors,
+    DEFAULT_NAME_CARD_COLORS,
+  );
+  const matchedCardColorPreset = defaultCardColorActive
+    ? undefined
+    : cardColorPresets.find((preset) =>
+        isSameCardColors(preset.colors, nameCardColors),
+      );
+  const activeCardColorPreset = defaultCardColorActive
+    ? DEFAULT_COLOR_PRESET
+    : matchedCardColorPreset?.key ?? "";
+  const activeCardColorPresetLabel = defaultCardColorActive
+    ? "默认颜色"
+    : matchedCardColorPreset?.label ?? "自定义颜色";
+
+  /** 选择「快速配色」：一次写回文字 + 背景两个颜色，并收起色板 / 菜单 */
+  const handleCardColorPresetChange = (value: string) => {
+    setPresetMenuOpen(false);
+    setCardColorPicker(null);
+    if (value === DEFAULT_COLOR_PRESET) {
+      applyNameCardColors(DEFAULT_NAME_CARD_COLORS);
+      return;
+    }
+    const preset = cardColorPresets.find((item) => item.key === value);
+    if (preset) applyNameCardColors(preset.colors);
+  };
 
   /** 位置复位：把偏移改回 0（画面中心） */
   const resetFreeTextPosition = (axis: "x" | "y") => {
@@ -484,13 +713,188 @@ const TextProperties: React.FC<TextPropertiesProps> = ({
             searchPlaceholder="搜索角色名 / 阵营 / 标签…"
           />
           {!isFreeText && !isNarrator && (
-            <input
-              type="text"
-              value={dialogue.speakerName}
-              onChange={(e) => updateDialogue("speakerName", e.target.value)}
-              placeholder="或手动输入名字（临时名片）"
-              aria-label="说话人名称"
-            />
+            <>
+              <input
+                type="text"
+                value={dialogue.speakerName}
+                onChange={(e) => updateDialogue("speakerName", e.target.value)}
+                placeholder="或手动输入名字（临时名片）"
+                aria-label="说话人名称"
+              />
+              {/*
+                临时名片 / 本条记录名牌的颜色：两个取色器紧挨着手动改名输入框。
+                没有手动改过时显示当前角色名片的颜色；手填名字清空 speakerC 时
+                会把这套颜色抄给临时名片（见 updateDialogue），不会掉回默认色。
+              */}
+              <div className="text-name-card-colors" ref={nameCardColorsRef}>
+                <div className="text-name-card-preset" ref={cardColorPresetRef}>
+                  <span className="text-color-label">名片配色</span>
+                  <div className="text-card-color-preset">
+                    <button
+                      type="button"
+                      className="text-card-color-preset-trigger"
+                      aria-haspopup="menu"
+                      aria-expanded={presetMenuOpen}
+                      aria-label="选择名片颜色组合"
+                      title="快速选择已有角色资源的颜色组合，或恢复默认颜色"
+                      onClick={() => setPresetMenuOpen((open) => !open)}
+                    >
+                      <span className="text-card-color-preset-label">
+                        {activeCardColorPresetLabel}
+                      </span>
+                      <span
+                        className="text-card-color-pair"
+                        aria-hidden="true"
+                      >
+                        <span
+                          style={{ backgroundColor: nameCardColors.colorText }}
+                        />
+                        <span
+                          style={{ backgroundColor: nameCardColors.colorBg }}
+                        />
+                      </span>
+                      <span
+                        className="character-select-arrow"
+                        aria-hidden="true"
+                      >
+                        ▾
+                      </span>
+                    </button>
+                    {presetMenuOpen && (
+                      <div
+                        className="text-card-color-preset-menu"
+                        role="menu"
+                        aria-label="名片颜色组合"
+                      >
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={defaultCardColorActive}
+                          className={
+                            "text-card-color-preset-item" +
+                            (defaultCardColorActive ? " selected" : "")
+                          }
+                          title="恢复默认颜色组合"
+                          onClick={() =>
+                            handleCardColorPresetChange(DEFAULT_COLOR_PRESET)
+                          }
+                        >
+                          <span
+                            className="text-card-color-pair"
+                            aria-hidden="true"
+                          >
+                            <span
+                              style={{
+                                backgroundColor: DEFAULT_NAME_CARD_TEXT_COLOR,
+                              }}
+                            />
+                            <span
+                              style={{
+                                backgroundColor: DEFAULT_NAME_CARD_BG_COLOR,
+                              }}
+                            />
+                          </span>
+                          <span className="text-card-color-preset-item-text">
+                            <span className="text-card-color-preset-item-name">
+                              默认颜色
+                            </span>
+                            <span className="text-card-color-preset-item-hex">
+                              文字 {DEFAULT_NAME_CARD_TEXT_COLOR} / 背景{" "}
+                              {DEFAULT_NAME_CARD_BG_COLOR}
+                            </span>
+                          </span>
+                        </button>
+                        {cardColorPresets.map((preset) => {
+                          const selected =
+                            activeCardColorPreset === preset.key;
+                          return (
+                            <button
+                              key={preset.key}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={selected}
+                              className={
+                                "text-card-color-preset-item" +
+                                (selected ? " selected" : "")
+                              }
+                              title={`使用「${preset.label}」的颜色组合`}
+                              onClick={() =>
+                                handleCardColorPresetChange(preset.key)
+                              }
+                            >
+                              <span
+                                className="text-card-color-pair"
+                                aria-hidden="true"
+                              >
+                                <span
+                                  style={{
+                                    backgroundColor: preset.colors.colorText,
+                                  }}
+                                />
+                                <span
+                                  style={{
+                                    backgroundColor: preset.colors.colorBg,
+                                  }}
+                                />
+                              </span>
+                              <span className="text-card-color-preset-item-text">
+                                <span className="text-card-color-preset-item-name">
+                                  {preset.label}
+                                </span>
+                                <span className="text-card-color-preset-item-hex">
+                                  文字 {preset.colors.colorText} / 背景{" "}
+                                  {preset.colors.colorBg}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <NameCardColorField
+                  label="名片文字颜色"
+                  color={nameCardColors.colorText}
+                  open={cardColorPicker === "text"}
+                  onToggle={() =>
+                    setCardColorPicker((current) =>
+                      current === "text" ? null : "text",
+                    )
+                  }
+                  onClose={() => setCardColorPicker(null)}
+                  onChange={(color) =>
+                    applyNameCardColors({ colorText: color })
+                  }
+                  onReset={() => {
+                    applyNameCardColors({
+                      colorText: DEFAULT_NAME_CARD_TEXT_COLOR,
+                    });
+                    setCardColorPicker(null);
+                  }}
+                />
+                <NameCardColorField
+                  label="名片背景颜色"
+                  color={nameCardColors.colorBg}
+                  open={cardColorPicker === "bg"}
+                  onToggle={() =>
+                    setCardColorPicker((current) =>
+                      current === "bg" ? null : "bg",
+                    )
+                  }
+                  onClose={() => setCardColorPicker(null)}
+                  onChange={(color) => applyNameCardColors({ colorBg: color })}
+                  onReset={() => {
+                    applyNameCardColors({
+                      colorBg: DEFAULT_NAME_CARD_BG_COLOR,
+                    });
+                    setCardColorPicker(null);
+                  }}
+                />
+
+              </div>
+            </>
           )}
           {isFreeText && (
             <p className="text-hint">以旁白字体显示；样式、颜色、位置在下方调。</p>

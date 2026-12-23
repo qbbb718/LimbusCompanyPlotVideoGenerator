@@ -288,6 +288,165 @@
   color: var(--ui-accent-text);
 }
 
+/* ===== 说话人名片：临时名片颜色（两个取色器 + 快速配色） ===== */
+
+.text-name-card-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 8px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+}
+
+/* 快速配色：标签 + 自定义下拉（下拉项带两块颜色，窄面板里靠省略号收住） */
+.text-name-card-preset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.text-card-color-preset {
+  position: relative;
+  flex: 1 1 80px;
+  min-width: 0;
+}
+
+.text-card-color-preset-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.text-card-color-preset-trigger:hover {
+  border-color: var(--ui-accent);
+}
+
+.text-card-color-preset-trigger:focus-visible {
+  border-color: var(--ui-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.12);
+}
+
+.text-card-color-preset-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* 两块小色块：前一块文字色、后一块背景色 */
+.text-card-color-pair {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.text-card-color-pair > span {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 2px;
+}
+
+.text-card-color-preset-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 210;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.text-card-color-preset-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  font-family: inherit;
+  color: var(--ui-text);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.text-card-color-preset-item:hover {
+  background: var(--ui-accent-faint);
+}
+
+.text-card-color-preset-item.selected {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-text);
+}
+
+.text-card-color-preset-item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.text-card-color-preset-item-name,
+.text-card-color-preset-item-hex {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-card-color-preset-item-name {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.text-card-color-preset-item-hex {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--ui-text-4);
+}
+
+/* 单个颜色一行：标签 + 色块 + 十六进制 + 吸管；窄的时候允许换行 */
+.text-card-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* 色板展开后单独占一行，宽度跟着这个小区块走 */
+.text-card-color-popover {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
 /* ===== 自由文本：字号 / 位置的「数值 + 滑块 + 归零」行 ===== */
 
 .text-axis-row {

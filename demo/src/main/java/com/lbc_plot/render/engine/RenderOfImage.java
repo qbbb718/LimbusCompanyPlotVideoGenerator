@@ -89,7 +89,7 @@ public class RenderOfImage {
 
     static BufferedImage border, dialogBox, speaker_camp, speaker_name, location;
 
-    /** 临时名片缓存：key = "name|faction" */
+    /** 临时名片缓存：key = "name|faction|bgColor|textColor"（颜色参与签名，见 tempCardCacheKey） */
     private static final java.util.concurrent.ConcurrentHashMap<String, BufferedImage> tempCardCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 临时名片缓存目录（锚定到数据根目录，不随 JVM 工作目录变化） */
@@ -1332,9 +1332,24 @@ public class RenderOfImage {
     }
 
     /**
+     * 临时名片缓存键：名字 + 阵营 + 背景色 + 文字色。
+     *
+     * <p>颜色必须进键：同一名字/阵营临时改色（剧情编辑 → 文本 → 说话人旁的取色器）后
+     * 若还按 "name|faction" 命中，会一直返回改色前的旧名片图。
+     */
+    private static String tempCardCacheKey(String name, String faction, Color colorBg, Color colorText) {
+        return name + "|" + faction + "|" + colorCacheToken(colorBg) + "|" + colorCacheToken(colorText);
+    }
+
+    /** 颜色在缓存键 / 缓存文件名里的片段（无符号 8 位十六进制，不含非法文件名字符） */
+    private static String colorCacheToken(Color color) {
+        return color == null ? "null" : Integer.toHexString(color.getRGB());
+    }
+
+    /**
      * 从磁盘加载临时名片缓存
      *
-     * @param cacheKey 缓存键 "name|faction"
+     * @param cacheKey 缓存键 "name|faction|bgColor|textColor"（见 tempCardCacheKey）
      * @return 缓存的 BufferedImage，不存在则返回 null
      */
     private static BufferedImage loadTempCardFromDisk(String cacheKey) {
@@ -1356,7 +1371,7 @@ public class RenderOfImage {
     /**
      * 保存临时名片到磁盘
      *
-     * @param cacheKey 缓存键 "name|faction"
+     * @param cacheKey 缓存键 "name|faction|bgColor|textColor"（见 tempCardCacheKey）
      * @param image    要保存的 BufferedImage
      */
     private static void saveTempCardToDisk(String cacheKey, BufferedImage image) {
@@ -1458,8 +1473,15 @@ public class RenderOfImage {
                 if (faction == null || faction.trim().isEmpty()) {
                     faction = "未设定";
                 }
-                String cacheKey = name.trim() + "|" + faction.trim();
-                logger.debug("speakerC 为空，使用 Dialogue 构造临时说话人: name={}, faction={}", name, faction);
+                // 临时名片的颜色：优先用 Dialogue 上保存的自定义颜色（手动改名时前端从原角色抄过来），
+                // 没有/非法时才回退默认色。缓存键必须带上颜色，否则改色会命中旧名片图。
+                Color cardTextColor = ProjectConfig.parseColor(
+                        dialogue.getTempCardColorText(), ProjectConfig.DEFAULT_TEXT_COLOR);
+                Color cardBgColor = ProjectConfig.parseColor(
+                        dialogue.getTempCardColorBg(), ProjectConfig.DEFAULT_BG_COLOR);
+                String cacheKey = tempCardCacheKey(name.trim(), faction.trim(), cardBgColor, cardTextColor);
+                logger.debug("speakerC 为空，使用 Dialogue 构造临时说话人: name={}, faction={}, colorText={}, colorBg={}",
+                        name, faction, dialogue.getTempCardColorText(), dialogue.getTempCardColorBg());
 
                 // 先查内存缓存，避免重复渲染
                 BufferedImage cachedCard = tempCardCache.get(cacheKey);
@@ -1477,11 +1499,11 @@ public class RenderOfImage {
                         composer.addImageLayerScaled(diskCard, -26, 789, 0.28f);
                         speaker = null;
                     } else {
-                        // 构造临时 CharacterRef 用于渲染
+                        // 构造临时 CharacterRef 用于渲染（颜色取自 Dialogue，缺省时已是默认色）
                         speaker = new CharacterRef("temp_" + name.trim(), name.trim(), 0,
                                 faction.trim(),
-                                ProjectConfig.DEFAULT_BG_COLOR,
-                                ProjectConfig.DEFAULT_TEXT_COLOR);
+                                cardBgColor,
+                                cardTextColor);
                         logger.debug("新建临时 CharacterRef: id=temp_{}, faction={}", name.trim(), faction);
                     }
                 }
@@ -1498,10 +1520,13 @@ public class RenderOfImage {
                 composer.addImageLayerScaled(cardImage, -26, 789, 0.28f);
             }
 
-            // 若是临时名片（id 以 "temp_" 开头），缓存并保存到磁盘
+            // 若是临时名片（id 以 "temp_" 开头），缓存并保存到磁盘。
+            // 键与上面查缓存时同一套（名字 + 阵营 + 两个颜色），改色后不会互相串图。
             if (cardImage != null && speaker.getCharacterID() != null
                     && speaker.getCharacterID().startsWith("temp_")) {
-                String cacheKey = speaker.getCharacterName() + "|" + speaker.getFaction();
+                String cacheKey = tempCardCacheKey(
+                        speaker.getCharacterName(), speaker.getFaction(),
+                        speaker.getColorBg(), speaker.getColorText());
                 tempCardCache.put(cacheKey, cardImage);
                 saveTempCardToDisk(cacheKey, cardImage);
             }
