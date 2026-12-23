@@ -61,6 +61,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 保存工程：弹出保存对话框并写入（工程首次保存 / 另存为）
   saveProjectFile: (defaultPath, data) =>
     ipcRenderer.invoke("dialog:saveProjectFile", defaultPath, data),
+
+  // ---- 上次打开的工程（启动时自动恢复）----
+  // 取回上次正常退出时记录的工程路径；exists=false 表示文件已不存在（界面静默降级）
+  getLastProjectPath: () => ipcRenderer.invoke("project:get-last-path"),
+  // 报告当前工程关联的文件路径（打开 / 另存为 / 新建工程 / 文本转记录）。
+  // 主进程只保存在内存里，正常退出时写入 last-project.json。
+  setCurrentProjectPath: (filePath) =>
+    ipcRenderer.send("project:set-current-path", filePath),
   // 取文件选择框所选文件的真实路径（Electron 32 起 File.path 已移除，改用 webUtils）。
   // "导入工程"用它记住文件路径，之后的 Ctrl+S 直接更新同一个文件。
   getPathForFile: (file) => {

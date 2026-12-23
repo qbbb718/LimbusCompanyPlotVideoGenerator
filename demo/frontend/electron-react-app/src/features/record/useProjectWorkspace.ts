@@ -20,13 +20,16 @@ import {
   defaultProjectFileName,
   downloadProjectFile,
   fileNameOf,
+  getLastProjectPath,
   isElectronRuntime,
   normalizeRecords,
   parseProjectText,
+  ParsedProject,
   pathOfFile,
   pickProjectFilePath,
   ProjectFileSettings,
   readTextFile,
+  reportProjectPath,
   saveProjectFileAs,
   serializeProject,
   writeProjectFile,
@@ -181,13 +184,123 @@ export function useProjectWorkspace(
   }, [toast]);
 
   /**
-   * 应用启动时加载一次工程记录（后端 data/records.json）。
+   * @function 把导入的工程同步到后端
+   * 兼容旧行为：以前"导入项目"走后端 /records/import，会顺带把记录写进 data/records.json，
+   * 下次启动时编辑器仍能加载到它。这里在本地解析成功后异步补一次同步，
+   * 失败（比如后端没启动）不影响已经打开的工程。
+   */
+  const syncToBackend = useCallback((text: string, fileName: string) => {
+    try {
+      const file = new File([text], fileName, { type: "application/json" });
+      ApiService.importRecords(file)
+        .then(() => log.info("[工程] 已同步导入的工程到后端"))
+        .catch((error: any) =>
+          log.warn("[工程] 同步工程到后端失败（不影响本地编辑）:", error?.message || error),
+        );
+    } catch (error) {
+      log.warn("[工程] 构造同步用的文件对象失败:", error);
+    }
+  }, []);
+
+  /**
+   * @function 把一份已经解析好的工程应用到编辑器
+   *
+   * <p>手动「打开工程」与启动时自动恢复共用这一条路径，保证两者的内部状态完全一致：
+   * 记录、分组、工程级设置、选中项、属性页签，以及最重要的**文件路径绑定**
+   * （filePath 与 filePathRef 同时写入，之后 Ctrl+S 直接覆盖这个文件，不再弹保存框）。
+   *
+   * @param parsed 解析后的工程（记录 / 分组 / 工程级设置）
+   * @param path 工程文件绝对路径；null 表示没有关联文件（浏览器里拖入的文件拿不到路径）
+   */
+  const applyParsedProject = useCallback(
+    (parsed: ParsedProject, path: string | null) => {
+      setRecords(parsed.records);
+      setGroups(parsed.groups);
+      // 工程级设置：只有文件里带了这一段的才回填（旧工程裸数组 → 保留用户当前设置）
+      if (parsed.settings) {
+        onSettingsLoadedRef.current?.(parsed.settings);
+      }
+      setSelectedRecordIndex(0);
+      setActivePropertyTab("text");
+      setFilePath(path);
+      filePathRef.current = path;
+      // 告诉主进程当前工程关联的文件：正常退出时写入 last-project.json，下次启动自动打开
+      reportProjectPath(path);
+    },
+    [],
+  );
+
+  /**
+   * @function 启动时恢复上次正常退出时打开的工程
+   *
+   * <p>成功时走与手动打开完全相同的 {@link applyParsedProject}：记录载入、路径绑定、
+   * 工程级设置回填全部一致，所以恢复之后直接按 Ctrl+S 就是覆盖原文件，不会弹保存框。
+   *
+   * <p>失败（没有记录 / 文件已删除 / 读不到 / 内容损坏 / 文件里没有记录）一律**静默**
+   * 返回 false：不弹错误窗口、也不弹错误提示，由调用方继续走正常的初始加载。
+   *
+   * @return 是否自动打开了上次的工程
+   */
+  const restoreLastProject = useCallback(async (): Promise<boolean> => {
+    try {
+      const last = await getLastProjectPath();
+      if (!last || !last.filePath) return false;
+
+      if (!last.exists) {
+        // 文件已被删除 / 移走：静默降级，并清掉失效记录（下次退出时不再写回这个路径）
+        log.info("[工程] 上次打开的工程文件已不存在，跳过自动打开:", last.filePath);
+        reportProjectPath(null);
+        return false;
+      }
+
+      const text = await readTextFile(last.filePath);
+      const parsed = parseProjectText(text);
+      if (parsed.records.length === 0) {
+        log.warn("[工程] 上次打开的工程里没有有效记录，跳过自动打开:", last.filePath);
+        reportProjectPath(null);
+        return false;
+      }
+
+      // 加载期间用户已经先一步导入 / 载入了内容：不能把用户刚拿到的东西覆盖掉
+      if (recordsRef.current !== undefined) return false;
+
+      applyParsedProject(parsed, last.filePath);
+      const displayName =
+        fileNameOf(last.filePath) || defaultProjectFileName(projectNameRef.current);
+      showToast(
+        "success",
+        `已自动打开上次的工程：${displayName}（${parsed.records.length} 条记录）`,
+      );
+      // 与手动打开一样：把工程同步到后端，让 data/records.json 保持一致
+      syncToBackend(text, displayName);
+      return true;
+    } catch (error) {
+      log.warn("[工程] 自动打开上次的工程失败，按空白初始状态启动:", error);
+      reportProjectPath(null);
+      return false;
+    }
+  }, [applyParsedProject, showToast, syncToBackend]);
+
+  /**
+   * 应用启动时加载一次工程记录：
+   * 1. Electron 里先尝试自动打开上次正常退出时打开的工程文件；成功就用它，
+   *    不再拿后端 data/records.json 的初始数据覆盖；
+   * 2. 没有记录 / 文件打不开时静默降级为原逻辑：从后端 data/records.json 加载初始记录。
+   *
    * 注意：加载是异步的，期间用户可能已经在"文本转记录"里解析了新内容或导入了工程文件，
    * 所以只有在 records 仍为空（undefined）时才写入，避免把用户刚拿到手的记录冲掉。
    */
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      // 先尝试恢复上次打开的工程（浏览器环境没有该能力，getLastProjectPath 返回 null）
+      const restored = await restoreLastProject();
+      if (cancelled) return;
+      if (restored) {
+        setIsLoadingProject(false);
+        return;
+      }
+
       let loaded: Record[] = [];
       let loadedGroups: RecordGroup[] = [];
       try {
@@ -213,7 +326,7 @@ export function useProjectWorkspace(
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [restoreLastProject]);
 
   /**
    * @function 把工程写入磁盘
@@ -282,6 +395,8 @@ export function useProjectWorkspace(
       }
       setFilePath(result.filePath);
       filePathRef.current = result.filePath;
+      // 另存为之后当前工程就关联到新文件：报告给主进程，下次启动恢复新文件
+      reportProjectPath(result.filePath);
       showToast("success", `保存成功：${result.filePath}`);
       return true;
     } catch (error) {
@@ -292,25 +407,6 @@ export function useProjectWorkspace(
       savingRef.current = false;
     }
   }, [showToast]);
-
-  /**
-   * @function 把导入的工程同步到后端
-   * 兼容旧行为：以前"导入项目"走后端 /records/import，会顺带把记录写进 data/records.json，
-   * 下次启动时编辑器仍能加载到它。这里在本地解析成功后异步补一次同步，
-   * 失败（比如后端没启动）不影响已经打开的工程。
-   */
-  const syncToBackend = useCallback((text: string, fileName: string) => {
-    try {
-      const file = new File([text], fileName, { type: "application/json" });
-      ApiService.importRecords(file)
-        .then(() => log.info("[工程] 已同步导入的工程到后端"))
-        .catch((error: any) =>
-          log.warn("[工程] 同步工程到后端失败（不影响本地编辑）:", error?.message || error),
-        );
-    } catch (error) {
-      log.warn("[工程] 构造同步用的文件对象失败:", error);
-    }
-  }, []);
 
   /**
    * @function 导入工程
@@ -346,16 +442,8 @@ export function useProjectWorkspace(
           return;
         }
 
-        setRecords(imported);
-        setGroups(importedProject.groups);
-        // 工程级设置：只有文件里带了这一段的才回填（旧工程裸数组 → 保留用户当前设置）
-        if (importedProject.settings) {
-          onSettingsLoadedRef.current?.(importedProject.settings);
-        }
-        setSelectedRecordIndex(0);
-        setActivePropertyTab("text");
-        setFilePath(path);
-        filePathRef.current = path;
+        // 与启动时自动恢复走同一条应用路径：路径绑定 / 工程级设置 / 选中位置完全一致
+        applyParsedProject(importedProject, path);
 
         const displayName = name || defaultProjectFileName(projectNameRef.current);
         showToast("success", `已导入工程：${displayName}（${imported.length} 条记录）`);
@@ -367,7 +455,7 @@ export function useProjectWorkspace(
         importingRef.current = false;
       }
     },
-    [showToast, syncToBackend],
+    [applyParsedProject, showToast, syncToBackend],
   );
 
   /**
@@ -386,6 +474,8 @@ export function useProjectWorkspace(
       setActivePropertyTab("text");
       setFilePath(null);
       filePathRef.current = null;
+      // 这批记录没有关联工程文件：清掉主进程记住的上一个工程（退出时落盘为 null）
+      reportProjectPath(null);
       showToast("info", `已载入 ${normalized.length} 条记录，按 Ctrl+S 可保存为工程文件`);
     },
     [showToast],
@@ -447,6 +537,8 @@ export function useProjectWorkspace(
       setActivePropertyTab("text");
       setFilePath(null);
       filePathRef.current = null;
+      // 新工程还没有关联文件：清掉主进程记住的上一个工程，下次启动不会自动打开旧工程
+      reportProjectPath(null);
       setProjectGeneration((generation) => generation + 1);
       showToast("success", savedCurrent ? "已保存并新建工程" : "已新建工程");
 

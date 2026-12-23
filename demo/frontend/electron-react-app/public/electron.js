@@ -919,6 +919,116 @@ function createMenu() {
   Menu.setApplicationMenu(menu);
 }
 
+// ============================================================================
+// 上次打开的工程（启动时自动恢复）
+// ============================================================================
+//
+// 正常关闭软件时把"当前工程关联的文件路径"记到 last-project.json，下次启动时由渲染进程取回：
+// 文件还在就自动打开并绑定同一个路径（之后 Ctrl+S 直接覆盖这个文件，不再弹保存框）；
+// 文件已被删除 / 读不到 / 内容损坏时，前端静默降级为正常初始状态，不弹任何错误窗口。
+//
+// 记录只在正常退出（before-quit）时写盘：渲染进程在工程文件关联变化时通过
+// project:set-current-path 报告路径，主进程只保存在内存里，退出时统一落盘；
+// 崩溃 / 强杀不会写，下次启动沿用上一次正常关闭的结果（异常退出时的定时记录不是必需的）。
+//
+// 记录文件放在默认用户数据目录（与 data-location.json 同处），而不是可被设置页搬走的数据根目录：
+// 它记录的是"这台电脑上上次用到哪个工程文件"，与素材 / 数据库放在哪个盘无关。
+const LAST_PROJECT_FILE_NAME = "last-project.json";
+
+/**
+ * 渲染进程报告过的当前工程路径：
+ *   undefined = 本次运行还没有报告过（退出时保持磁盘上原来的记录）
+ *   null      = 当前工程没有关联文件（新建工程 / 文本转记录）
+ *   string    = 已关联的工程文件路径
+ */
+let currentProjectPath;
+
+/** 上次工程记录文件的完整路径（默认用户数据目录下） */
+function getLastProjectFile() {
+  return path.join(getDefaultDataRoot(), LAST_PROJECT_FILE_NAME);
+}
+
+/** 归一化工程文件路径：非字符串 / 空串一律当作"没有关联文件" */
+function normalizeProjectPath(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed || null;
+}
+
+/** 读上次正常退出时记录的工程路径；没有记录或文件损坏都按"没有记录"处理，不影响启动 */
+function readLastProjectPath() {
+  try {
+    const file = getLastProjectFile();
+    if (!fs.existsSync(file)) return null;
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return normalizeProjectPath(parsed && parsed.lastProjectPath);
+  } catch (err) {
+    log.warn("读取上次打开的工程记录失败，按无记录处理:", err.message);
+    return null;
+  }
+}
+
+/** 只有普通文件才算"能打开"：目录、无权限、盘符不存在都返回 false */
+function projectFileExists(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * 把当前工程路径写入 last-project.json。
+ * 先写 .tmp 再改名：写一半退出也不会留下坏文件，下次启动仍能读到上一份。
+ * 写失败只记日志——记录失败不能让退出流程卡住。
+ */
+function writeLastProjectPath(filePath) {
+  const file = getLastProjectFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const payload = {
+    lastProjectPath: normalizeProjectPath(filePath),
+    savedAt: new Date().toISOString(),
+    note: "上次正常退出时打开的工程文件：下次启动自动打开。删除本文件即不再自动恢复。",
+  };
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  fs.renameSync(tmp, file);
+  return file;
+}
+
+// 启动时前端取回上次的工程路径。
+// 刷新窗口（Ctrl+R）时主进程还持有本次运行最近报告过的路径，优先用它；
+// 真正冷启动时内存里没有，读磁盘上的 last-project.json。
+ipcMain.handle("project:get-last-path", () => {
+  const filePath = normalizeProjectPath(
+    currentProjectPath !== undefined ? currentProjectPath : readLastProjectPath(),
+  );
+  return { filePath, exists: !!filePath && projectFileExists(filePath) };
+});
+
+// 工程文件关联变化（打开工程 / 另存为 / 新建工程 / 文本转记录）时由渲染进程报告。
+// 这里只记在内存里，真正落盘发生在正常退出时（见下方 before-quit）。
+ipcMain.on("project:set-current-path", (event, filePath) => {
+  currentProjectPath = normalizeProjectPath(filePath);
+});
+
+// 正常退出时记录当前工程的保存路径。只在渲染进程报告过之后才写：
+// 后端启动失败等"窗口都没开就退出"的场景不动磁盘上的旧记录。
+app.on("before-quit", () => {
+  if (currentProjectPath === undefined) return;
+  try {
+    const file = writeLastProjectPath(currentProjectPath);
+    log.info(
+      "已记录上次打开的工程:",
+      currentProjectPath || "（当前工程未关联文件）",
+      "| 记录文件:",
+      file,
+    );
+  } catch (err) {
+    log.warn("记录上次打开的工程失败（不影响退出）:", err.message);
+  }
+});
+
 // Electron会在初始化后并准备创建浏览器窗口时，调用这个函数
 // 部分API在ready事件触发后才能使用
 app.whenReady().then(async () => {

@@ -29,6 +29,19 @@ interface Window {
       filePath?: string;
       error?: string;
     }>;
+    /**
+     * 上次正常退出时记录的工程路径（启动时自动恢复用）。
+     * filePath 为 null 表示没有记录；exists=false 表示记录的文件已不存在 / 不是普通文件。
+     */
+    getLastProjectPath: () => Promise<{
+      filePath: string | null;
+      exists: boolean;
+    }>;
+    /**
+     * 报告当前工程关联的文件路径（null = 未关联文件）。
+     * 主进程只记在内存里，正常退出时写入 last-project.json，下次启动据此自动打开。
+     */
+    setCurrentProjectPath: (filePath: string | null) => void;
     /** 取文件选择框所选文件的真实路径（Electron 32 起 File.path 已移除） */
     getPathForFile: (file: File) => string;
     selectDirectory: () => Promise<{ canceled: boolean; path?: string }>;

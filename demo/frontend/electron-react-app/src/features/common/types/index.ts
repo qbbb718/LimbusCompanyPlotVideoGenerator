@@ -68,6 +68,13 @@ export interface ElectronAPI {
     filePath?: string;
     error?: string;
   }>;
+  /** 上次正常退出时记录的工程路径；exists=false 表示文件已不存在 */
+  getLastProjectPath: () => Promise<{
+    filePath: string | null;
+    exists: boolean;
+  }>;
+  /** 报告当前工程关联的文件路径（null = 未关联）；主进程正常退出时落盘 */
+  setCurrentProjectPath: (filePath: string | null) => void;
   /** 取文件选择框所选文件的真实路径（用于记住工程文件位置） */
   getPathForFile: (file: File) => string;
   selectDirectory: () => Promise<{ canceled: boolean; path?: string }>;

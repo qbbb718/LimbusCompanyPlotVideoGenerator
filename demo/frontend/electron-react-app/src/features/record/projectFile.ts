@@ -607,6 +607,52 @@ export const saveProjectFileAs = async (
   };
 };
 
+/** 上次正常退出时记录的工程路径（来自主进程的 last-project.json） */
+export interface LastProjectInfo {
+  /** 记录的工程文件路径；null 表示没有记录 */
+  filePath: string | null;
+  /** 记录的文件当前是否存在（主进程已经检查过，是普通文件才算 true） */
+  exists: boolean;
+}
+
+/**
+ * @function 取回上次正常退出时打开的工程路径（启动时自动恢复用）
+ * 浏览器环境 / 旧版 preload 没有该接口时返回 null（调用方按"没有记录"处理）。
+ * 这里吞掉 IPC 异常：启动恢复失败不能阻塞软件启动。
+ * @return 上次的工程路径与文件是否存在；拿不到时返回 null
+ */
+export const getLastProjectPath = async (): Promise<LastProjectInfo | null> => {
+  const api: any = typeof window !== "undefined" ? (window as any).electronAPI : null;
+  if (!api || typeof api.getLastProjectPath !== "function") return null;
+  try {
+    const result = await api.getLastProjectPath();
+    if (!result || typeof result !== "object") return null;
+    const filePath =
+      typeof result.filePath === "string" && result.filePath.trim()
+        ? result.filePath.trim()
+        : null;
+    return { filePath, exists: result.exists === true };
+  } catch (error) {
+    return null;
+  }
+};
+
+/**
+ * @function 把当前工程关联的文件路径报告给主进程（仅 Electron）
+ * 主进程只保存在内存里，正常退出时写入 last-project.json；下次启动据此自动打开。
+ * 浏览器环境 / 旧版 preload 没有该接口时静默忽略，不影响当前编辑。
+ * @param filePath 当前工程文件路径；null 表示当前工程没有关联文件
+ */
+export const reportProjectPath = (filePath: string | null): void => {
+  const api: any = typeof window !== "undefined" ? (window as any).electronAPI : null;
+  if (!api || typeof api.setCurrentProjectPath !== "function") return;
+  try {
+    api.setCurrentProjectPath(filePath);
+  } catch (error) {
+    // 只是记录"下次启动打开哪个文件"，失败不影响当前编辑
+  }
+};
+
 /**
  * @function 从拖入/选中的 File 对象上取绝对路径
  * Electron 32 起 File.path 被移除，改用 preload 暴露的 webUtils.getPathForFile；
